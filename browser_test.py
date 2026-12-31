@@ -32,4 +32,5 @@ with socket.socket() as sock:
         worker.join()
         if test_url:
             with storage.connect() as db:
+                db.execute("DELETE FROM muletrace.review_boards WHERE body->>'name'=%s", (os.environ["MULETRACE_TEST_NAME"],))
                 db.execute("DELETE FROM muletrace.cases WHERE name=%s", (os.environ["MULETRACE_TEST_NAME"],))

@@ -1,0 +1,23 @@
+{
+  "datasets": 4,
+  "payments": 120000,
+  "review": {
+    "tp": 837,
+    "tn": 8691,
+    "fp": 40,
+    "fn": 32
+  },
+  "baseline": {
+    "tp": 128,
+    "tn": 499,
+    "fp": 8232,
+    "fn": 741
+  },
+  "rings": {
+    "remaining": 4341633,
+    "top": 4034149,
+    "first": 1652385,
+    "found": 96,
+    "injected": 96
+  }
+}

@@ -25,6 +25,9 @@ interface Scenario {
   balances: Record<string, number>;
 }
 export interface Ring {
+  priority: number;
+  minutes: number;
+  cash: number;
   kind: string;
   members: string[];
   shared: string[];
@@ -35,6 +38,7 @@ export interface Ring {
   transactions: string[];
 }
 export interface Analysis extends Record<Policy, Scenario> {
+  proportional: Scenario;
   rings: Ring[];
   seed: string;
   scores: Score[];

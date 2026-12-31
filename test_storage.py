@@ -52,6 +52,45 @@ class Persistence(AuthTest):
         with storage.connect() as db:
             db.execute("DELETE FROM muletrace.cases WHERE id=%s", (self.id,))
 
+    async def test_review_roles(self):
+        c = self.client
+        root = "/api/review/teams"
+        board = (await c.post(root, json=dict(action="create", name="test"))).json()
+        team = board["id"]
+        path = root + "/" + team
+        other = uuid4()
+        headers = authorization(other)
+        try:
+            self.assertEqual((await c.get(path, headers=headers)).status_code, 404)
+            async def change(action, target="", value="", auth=None, code=200):
+                r = await c.post(path, headers=auth, json=dict(action=action, name="Test",
+                         revision=board["revision"], target=target, value=value))
+                self.assertEqual(r.status_code, code, r.text[:140])
+                if code == 200:
+                    board.update(r.json())
+            with storage.scoped(other) as db:
+                self.assertIsNone(db.execute("SELECT * FROM muletrace.review_boards WHERE id=%s", (team,)).fetchone())
+            await change("member", str(other), "Viewer")
+            self.assertEqual((await c.get(path, headers=headers)).json()["log"], [])
+            await change("mark", "X", "Needs action", headers, 403)
+            await change("member", str(other), "Analyst")
+            await change("dataset", "", RAW, headers)
+            await change("case", "", "Evidence", headers)
+            case = board["cases"][0]["id"]
+            await change("note", case, "Note", headers)
+            await change("status", case, "Closed", headers, 403)
+            await change("rules", "", "[1,2,3,4,5,6,7,8,9,10]", headers, 403)
+            await change("member", str(other), "Supervisor", headers, 403)
+            await change("status", case, "Escalated")
+            await change("rules", "", "[1,2,3,4,5,6,7,8,9,10]")
+            self.assertEqual((await c.post(path, json=dict(action="mark"))).status_code, 409)
+            await change("remove", str(other))
+            self.assertEqual((await c.get(path, headers=headers)).status_code, 404)
+            self.assertEqual(len(board["log"]), 9)
+        finally:
+            with storage.connect() as db:
+                db.execute("DELETE FROM muletrace.review_boards WHERE id=%s", (team,))
+
     async def test_rows_and_restore(self):
         rows = (await self.client.get("/api/cases")).json()
         item = next(r for r in rows if r["id"] == self.id)

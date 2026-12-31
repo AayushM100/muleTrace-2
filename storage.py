@@ -60,6 +60,7 @@ def migrate():
         db.execute("SELECT pg_advisory_xact_lock(628345012)")
         db.execute((ROOT / "schema.sql").read_text(encoding="utf8"))
         db.execute((ROOT / "ownership.sql").read_text(encoding="utf8"))
+        db.execute((ROOT / "review.sql").read_text(encoding="utf8"))
 
 
 class Draft(BaseModel):

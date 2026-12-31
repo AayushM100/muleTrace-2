@@ -1,0 +1,164 @@
+.desk fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.desk .options > a {
+  color: #c5d7da;
+  padding: 8px 0;
+  border-bottom: 1px solid transparent;
+}
+.desk .options > a.active,
+.desk .options > a:hover {
+  color: #aff3df;
+  border-color: currentColor;
+}
+.desk .panel,
+.desk .record,
+.desk pre,
+.desk fieldset {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.desk .panel {
+  margin-bottom: 20px;
+}
+.desk pre {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font: inherit;
+}
+.desk summary {
+  cursor: pointer;
+  color: #e7d3aa;
+  margin: 16px 0;
+}
+.desk .record,
+.desk .rule {
+  padding: 14px 0;
+  border-top: 1px solid #ffffff17;
+}
+.desk .record small {
+  display: block;
+  margin: 8px 0;
+}
+.desk button:not(.ringRow, .period),
+.desk select {
+  margin: 4px 6px 5px 0;
+  max-width: 100%;
+}
+.desk .search,
+.desk input {
+  max-width: 100%;
+}
+.desk .rule,
+.period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.desk input[type="number"] {
+  background: #081416;
+  border: 1px solid #ffffff30;
+  color: #aff3df;
+  font: inherit;
+  padding: 8px;
+  width: 84px;
+  border-radius: 10px;
+}
+.desk button[aria-pressed="true"],
+.desk .selected {
+  background: #88dacf1a;
+  border-color: #8cd3c9;
+}
+.desk .stats h2 {
+  margin: 0;
+}
+.desk .queue {
+  margin: 12px 0;
+}
+.desk .period {
+  width: 100%;
+  padding: 9px 12px;
+  margin: 5px 0;
+}
+.bars {
+  width: 65%;
+  display: grid;
+  gap: 4px;
+}
+.bars i {
+  height: 5px;
+  background: #8cd3c9;
+  border-radius: 4px;
+}
+.bars i + i {
+  background: #e7d3aa;
+}
+.timing {
+  margin: 24px 0;
+}
+.desk .rule input:disabled {
+  opacity: 0.8;
+}
+.desk .queue .ringRow {
+  grid-template-columns: 36px minmax(0, 1fr) minmax(55px, 25%);
+}
+@media (min-width: 1001px) {
+  header nav {
+    gap: clamp(12px, 1.4vw, 32px);
+  }
+}
+@media (min-width: 1001px) and (max-width: 1210px) {
+  header nav {
+    gap: 10px;
+    font-size: 12px;
+    left: 47%;
+  }
+}
+@media (max-width: 1000px) {
+  header nav.show {
+    max-height: 78svh;
+    overflow: auto;
+  }
+}
+@media (max-width: 620px) {
+  .desk .options {
+    gap: 10px;
+  }
+  .desk .panel {
+    padding: 16px;
+  }
+  .desk .rule {
+    font-size: 14px;
+  }
+  .desk .heading .gold {
+    max-width: 100%;
+  }
+}
+
+.guide {
+  margin: 0 0 20px;
+  color: #e7d3aa;
+  cursor: pointer;
+}
+.ringDetail button {
+  margin: 4px 5px 4px 0;
+}
+
+.ringPreview {
+  margin-top: 24px;
+  border-top: 1px solid #ffffff20;
+}
+.ringPreview .graph {
+  min-height: 0;
+  padding-top: 42px;
+}
+.ringPreview .scroll {
+  max-height: 440px;
+}
+.ringPreview .gold {
+  overflow-wrap: anywhere;
+}

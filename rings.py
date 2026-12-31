@@ -89,7 +89,11 @@ def discover(events, devices):
                 indices.append(i)
         shared = sorted(d for d, owners in devices.items() if len(owners & members) >= 2)
         seed = events[first]
+        minutes = (events[indices[-1]]["dt"] - seed["dt"]).total_seconds() / 60
+        cash = sum(events[i]["amount"] for i in indices if events[i]["b"] == "ATM")
+        priority = 40 + min(25, len(members) * 2) + 15 * bool(shared) + 10 * bool(cash) + 10 * (minutes <= 20)
         findings.append(dict(kind=kind, members=sorted(members), shared=shared,
+                             priority=priority, minutes=round(minutes, 2), cash=cash / 100,
                              seed=seed["id"], amount=seed["amount"] / 100,
                              start=seed["t"], end=events[indices[-1]]["t"],
                              transactions=[events[i]["id"] for i in indices]))

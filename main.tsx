@@ -39,6 +39,9 @@ import sample from "./demo.csv?raw";
 
 import demo from "./synthetic.json?raw";
 import { Cases, SaveCase, type Saved, type Stored } from "./Cases";
+import { Review, tools } from "./Desk";
+import { useBoards } from "./boards";
+import { RecoveryTimes } from "./RecoveryTimes";
 import { Rings } from "./Rings";
 import { Signals } from "./Signals";
 type Choose = (id: string) => void;
@@ -51,6 +54,7 @@ const pages: Record<string, string> = {
   recovery: "Recovery",
   report: "Case Report",
   cases: "Cases",
+  alerts: "Review",
 };
 const label = (id: string) => (id === "ATM" ? id : "Account " + id);
 function save(data: string, name: string) {
@@ -477,6 +481,43 @@ function Explorer({
     </div>
   );
 }
+function RingPreview({ raw, seed }: { raw: string; seed: string }) {
+  const [result, set] = useState<Analysis>(),
+    [id, select] = useState(""),
+    [error, fail] = useState("");
+  useEffect(() => {
+    let live = true;
+    analyze(raw, seed)
+      .then((next) => {
+        if (live) {
+          set(next);
+          select(next.disputed.events[0].b);
+        }
+      })
+      .catch(() => {
+        if (live) fail("Preview unavailable. Try Trace to reopen the group.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [raw, seed]);
+  if (!result) return <p>{error || "Drawing trail…"}</p>;
+  const frame = replay(result),
+    account = frame.accounts.get(id);
+  return (
+    <div className="ringPreview">
+      <h3>Traced flow · {seed}</h3>
+      <Graph full={frame} state={frame} selected={id} choose={select} />
+      {account && (
+        <p className="gold">
+          {id} · {account.role} · {money(account.left)}{" "}
+          {id === "ATM" ? "withdrawn" : "remaining"} · {account.band || "Exit"}{" "}
+          {account.score}
+        </p>
+      )}
+    </div>
+  );
+}
 function UploadCase({ load }: { load: (text: string) => void }) {
   const [error, set] = useState("");
   return (
@@ -585,7 +626,9 @@ function App() {
     select(id);
     go("network");
   }
-  const home = !pages[page] && page !== "upload";
+  const desk = useBoards(user?.id);
+  const [mode, switchMode] = useState("population");
+  const home = !Object.hasOwn(tools, page) && !pages[page] && page !== "upload";
   const full = data
     ? { ...replay(data, policy), frame: (n: number) => replay(data, policy, n) }
     : null;
@@ -674,7 +717,11 @@ function App() {
           {Object.entries(pages).map(([p, name]) => (
             <a
               key={p}
-              className={page === p ? "active" : ""}
+              className={
+                page === p || (p === "alerts" && Object.hasOwn(tools, page))
+                  ? "active"
+                  : ""
+              }
               href={"#" + p}
               onClick={() => toggle(false)}
             >
@@ -709,11 +756,45 @@ function App() {
         <Home start={() => load(demo, "network")} />
       ) : (
         <main className="content">
-          {page === "rings" ? (
+          {page === "cases" && (
+            <p>
+              <a className="gold" href="#board">
+                Open demo and team review cases →
+              </a>
+            </p>
+          )}
+          {Object.hasOwn(tools, page) ? (
+            data ? (
+              <Review
+                desk={desk}
+                user={user?.id}
+                page={page}
+                raw={raw}
+                data={data}
+                load={load}
+                save={save}
+                mode={mode}
+                switchMode={switchMode}
+              />
+            ) : (
+              <p>Loading investigation…</p>
+            )
+          ) : page === "rings" ? (
             <Rings
+              preview={(tx, graph) => (
+                <RingPreview
+                  key={tx + (graph ? "population" : raw)}
+                  raw={graph ? JSON.stringify(graph) : raw}
+                  seed={tx}
+                />
+              )}
               data={data}
-              open={(tx, graph) =>
-                load(graph ? JSON.stringify(graph) : raw, "network", tx)
+              open={(tx, graph, destination) =>
+                load(
+                  graph ? JSON.stringify(graph) : raw,
+                  destination || "network",
+                  tx,
+                )
               }
             />
           ) : page === "cases" ? (
@@ -810,12 +891,15 @@ function App() {
                   investigate={(tx) => load(raw, "network", tx)}
                 />
               ) : ["network", "trail"].includes(page) ? (
-                <Explorer
-                  key={JSON.stringify([page, data.seed, policy])}
-                  full={full}
-                  initial={id}
-                  trail={page === "trail"}
-                />
+                <>
+                  <Explorer
+                    key={JSON.stringify([page, data.seed, policy])}
+                    full={full}
+                    initial={id}
+                    trail={page === "trail"}
+                  />
+                  {page === "trail" && <RecoveryTimes data={data} />}
+                </>
               ) : (
                 <>
                   <div className="stats">
@@ -915,6 +999,7 @@ function App() {
                       </button>
                     </aside>
                   </div>
+                  {page === "recovery" && <RecoveryTimes data={data} />}
                 </>
               )}
             </>

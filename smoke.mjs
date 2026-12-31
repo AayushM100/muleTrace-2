@@ -7,7 +7,10 @@ const p = await browser.newPage({
   viewport: { width: 1340, height: 890 },
   deviceScaleFactor: 0.7,
 });
-p.on("pageerror", (e) => errors.push(e.message));
+p.on("pageerror", (e) => {
+  console.error(e.message);
+  errors.push(e.message);
+});
 p.setDefaultTimeout(30000);
 await p.goto(process.argv[2]);
 const shot = async (n) => {
@@ -58,7 +61,11 @@ assert.equal(await p.locator(".amount h2").textContent(), "₹8,000");
 await p.getByLabel("Reported transfer").selectOption("TX001");
 await p.getByText("Account X", { exact: true }).waitFor();
 await p.getByText("Recovery", { exact: true }).click();
-await p.getByText(/69,000/).waitFor();
+await p
+  .locator(".columns > section:not(.timing)")
+  .getByText(/69,000/)
+  .first()
+  .waitFor();
 await p.getByText("Case Report").click();
 const file = p.waitForEvent("download");
 await p.getByText("Export report").click();
@@ -112,6 +119,22 @@ if (process.env.MULETRACE_TEST_NAME) {
   assert.equal(await p.getByLabel("Attribution").inputValue(), "other");
   await p.locator("nav a[href='#report']").click();
   assert.equal(await p.locator("textarea").inputValue(), "Follow up");
+  await p.locator("nav a[href='#alerts']").click();
+  await p.locator('a[href="#team"]').click();
+  await p.getByPlaceholder("Team name").fill(name);
+  await p.getByRole("button", { name: "Create team", exact: true }).click();
+  await p.getByPlaceholder("Member investigator ID").waitFor();
+  await p.locator('a[href="#board"]').click();
+  await p.getByText("Create case from trail").click();
+  await p.getByText("Trail MIX · Open").waitFor();
+  await p.getByPlaceholder("Investigation note").fill("Team evidence");
+  await p.getByText("Add note").click();
+  await p.getByText("Evidence and notes (1)").waitFor();
+  await p.getByText("Escalate", { exact: true }).click();
+  await p.getByText("Trail MIX · Escalated").waitFor();
+  await p.getByLabel("Workspace", { exact: true }).selectOption("demo");
+  await p.getByLabel("Demo role").waitFor();
+  await p.locator("nav a[href='#report']").click();
   const other = await browser.newPage();
   other.setDefaultTimeout(30000);
   await other.goto(process.argv[2] + "/#cases");
@@ -189,12 +212,63 @@ await p.getByText("Trace R01").waitFor();
 assert.equal(await p.locator(".ringRow").count(), 1);
 await p.getByLabel("Scan source").selectOption("population");
 await p.locator(".ringRow").last().click();
+await p.locator(".ringPreview svg[viewBox]").last().waitFor();
 await shot("rings");
-const trace = p.locator(".ringDetail button");
+const trace = p.locator(".ringDetail button.primary");
 const tx = (await trace.innerText()).trim().split(" ")[1];
 await trace.click();
 await p.getByText("Network explorer").waitFor();
 assert.equal(await p.locator(".options select").first().inputValue(), tx);
+await p.locator("nav a[href='#alerts']").click();
+await p
+  .getByText("Needs action", { exact: true })
+  .and(p.locator("button"))
+  .waitFor();
+await shot("alerts");
+await p.getByRole("button", { name: "Needs action" }).click();
+await p.getByRole("button", { name: /Create case · Demo/ }).click();
+await p.getByText("Escalate", { exact: true }).click();
+await p.getByText(/· Escalated/).waitFor();
+await p.getByLabel("Demo role").selectOption("Viewer");
+assert.equal(await p.getByText("Close case", { exact: true }).count(), 0);
+await p.getByLabel("Demo role").selectOption("Supervisor");
+await p.locator('a[href="#rules"]').click();
+await p.getByLabel("Alert threshold").fill("60");
+await p.getByText("Apply and rescore").click();
+await p.locator('a[href="#accuracy"]').click();
+await p.getByText(/Review rules · ≥ 60/).waitFor();
+await p.locator('a[href="#data"]').click();
+await p.getByText(/accepted payments/).waitFor();
+await p.getByLabel("Import review files").setInputFiles([
+  {
+    name: "payments.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "sender,receiver,amount,time\nA,B,1234,10:00\nB,C,1234,10:05",
+    ),
+  },
+  {
+    name: "accounts.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("account_id,label\nA,0\nB,1\nC,0"),
+  },
+]);
+await p.getByText(/2 accepted payments/).waitFor();
+await p.getByText(/3 labels/).waitFor();
+await p.getByLabel("Review dataset").selectOption("current");
+await p.locator('a[href="#team"]').click();
+await p.getByText("Board permissions").waitFor();
+await p.locator("nav a[href='#trail']").click();
+await p.getByText("Show table").click();
+await p.getByLabel("Time from reported transfer").selectOption("5");
+await p.setViewportSize({ width: 390, height: 844 });
+await p.locator(".menu").click();
+await p.locator("nav a[href='#alerts']").click();
+await p.getByPlaceholder("Search account").waitFor();
+await shot("alertsMobile");
+assert.ok(
+  await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+);
 await browser.close();
 assert.deepEqual(errors, []);
 console.log("Desktop and mobile API flows passed");

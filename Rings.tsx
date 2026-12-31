@@ -11,9 +11,11 @@ interface Scan {
 export function Rings({
   data,
   open,
+  preview,
 }: {
   data: Analysis | null;
-  open: (tx: string, graph?: object) => void;
+  preview: (tx: string, graph?: object) => React.ReactNode;
+  open: (tx: string, graph?: object, destination?: string) => void;
 }) {
   const [scan, setScan] = useState<Scan>();
   const [failed, fail] = useState(false);
@@ -33,8 +35,13 @@ export function Rings({
       });
     return () => controller.abort();
   }, [attempt]);
-  const rings = local ? data?.rings : scan?.rings;
+  const [sort, order] = useState(false);
+  const source = local ? data?.rings : scan?.rings;
+  const rings = sort
+    ? source?.slice().sort((a, b) => b.priority - a.priority)
+    : source;
   const focus = rings?.[index];
+  const graph = focus && "graph" in focus ? (focus.graph as object) : undefined;
   return (
     <>
       <div className="heading">
@@ -44,7 +51,24 @@ export function Rings({
           Synthetic · FZ-2
         </span>
       </div>
+      <details className="guide">
+        <summary>Quick guide · investigate a ring</summary>
+        <p>
+          Choose a candidate, follow its money trail, then open Review cases to
+          save the evidence. Priority starts at 40 with up to 25 for size (two
+          per member), 15 for shared devices, 10 for cash and 10 for windows up
+          to 20 minutes.
+        </p>
+      </details>
       <div className="options">
+        <button
+          onClick={() => {
+            select(0);
+            order(!sort);
+          }}
+        >
+          {sort ? "Sort by group size" : "Sort by priority"}
+        </button>
         <label>
           Scan source
           <select
@@ -102,7 +126,7 @@ export function Rings({
             <section className="panel">
               <span className="gold">
                 <Orbit size={18} />
-                Candidates by group size
+                Candidates by {sort ? "priority" : "group size"}
               </span>
               <p>
                 Discovery runs before a reported transfer is chosen. Review
@@ -121,7 +145,7 @@ export function Rings({
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <span>
-                      {r.kind}
+                      {r.kind} · {r.priority}/100
                       <small>
                         {r.start} IST · {r.members.length} accounts
                       </small>
@@ -133,6 +157,7 @@ export function Rings({
                   </button>
                 ))}
               </div>
+              {focus && preview(focus.seed, graph)}
             </section>
             {focus && (
               <section className="panel ringDetail">
@@ -140,6 +165,10 @@ export function Rings({
                   Candidate {index + 1} · {focus.transactions.length} transfers
                 </span>
                 <h2>{focus.kind}</h2>
+                <p>
+                  Priority {focus.priority}/100 · {focus.minutes} min ·{" "}
+                  {money(focus.cash)} cash out
+                </p>
                 <p>
                   {focus.kind === "Split and reconverge"
                     ? "At least three accounts moved similar amounts from one sender to the same collector."
@@ -157,14 +186,15 @@ export function Rings({
                 </p>
                 <button
                   className="primary"
-                  onClick={() =>
-                    open(
-                      focus.seed,
-                      local ? undefined : scan?.rings[index].graph,
-                    )
-                  }
+                  onClick={() => open(focus.seed, graph)}
                 >
                   Trace {focus.seed} <ArrowRight size={16} />
+                </button>
+                <button onClick={() => open(focus.seed, graph, "trail")}>
+                  Follow money
+                </button>
+                <button onClick={() => open(focus.seed, graph, "board")}>
+                  Create review case
                 </button>
                 <p>
                   {local

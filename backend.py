@@ -12,17 +12,19 @@ from fastapi.responses import JSONResponse
 from storage import router
 from engine import analyze
 from population import scan
+from workspace import router as review
 
 app = FastAPI(title="MuleTrace India · Synthetic investigations")
 
 
 app.include_router(router)
+app.include_router(review)
 
 
 @app.middleware("http")
 async def private_archive(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/cases"):
+    if request.url.path.startswith(("/api/cases", "/api/review")):
         response.headers["Cache-Control"] = "private, no-store"
     return response
 

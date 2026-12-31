@@ -15,8 +15,11 @@ def trace(events, seed, openings, clean_first):
             moved = amount
             clean[a] = max(0, clean[a] - amount)
         else:
-            available = max(0, amount - clean[a]) if clean_first else amount
+            available = max(0, amount - clean[a]) if clean_first is True else amount
             moved = min(disputed[a], available)
+            if clean_first == "proportional" and disputed[a]:
+                balance = max(amount, disputed[a] + clean[a])
+                moved = (amount * disputed[a] + balance // 2) // balance
             disputed[a] -= moved
             clean[a] = max(0, clean[a] - (amount - moved))
         clean[b] += amount - moved
@@ -44,4 +47,5 @@ def analyze(raw, transaction=None):
                 transfers=[dict(id=e["id"], a=e["a"], b=e["b"], t=e["t"],
                                 amount=e["amount"] / 100) for e in events],
                 disputed=trace(events, seed, openings, False),
+                proportional=trace(events, seed, openings, "proportional"),
                 other=trace(events, seed, openings, True))

@@ -1,0 +1,638 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Fingerprint,
+  ArrowUpRight,
+  ArrowRight,
+  Network,
+  Play,
+  Pause,
+  Minus,
+  Plus,
+  RotateCcw,
+  Download,
+  Upload,
+  Menu,
+  X,
+  ScanLine,
+  Activity,
+  Landmark,
+  ShieldCheck,
+} from "lucide-react";
+import "@fontsource-variable/manrope";
+import "@fontsource/instrument-serif";
+import "@fontsource/instrument-serif/400-italic.css";
+import "./style.css";
+import Globe from "./Globe";
+import { trace, parse, money } from "./case.mjs";
+import sample from "./demo.csv?raw";
+
+const demo = parse(sample);
+const pages = {
+  dashboard: "Dashboard",
+  network: "Network",
+  trail: "Money Trail",
+  recovery: "Recovery",
+  report: "Case Report",
+};
+const label = (id) => (id === "ATM" ? id : "Account " + id);
+function save(data, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([data], { type: "text/plain;charset=utf-8" }),
+  );
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function Home({ start }) {
+  return (
+    <main className="home">
+      <Globe />
+      <div className="rays" />
+      <section>
+        <h1>
+          Trace the money.
+          <br />
+          <em>Uncover the network.</em>
+        </h1>
+        <p>
+          Follow stolen funds across accounts and see where
+          <br className="wide" /> investigators could recover the most.
+        </p>
+        <button className="launch" onClick={start}>
+          <span>
+            <ScanLine size={19} />
+            ₹1,00,000 demo case
+          </span>
+          <strong>
+            Trace funds <ArrowRight size={17} />
+          </strong>
+        </button>
+      </section>
+    </main>
+  );
+}
+function Graph({ full, state, selected, choose }) {
+  const [zoom, set] = useState(1);
+  const levels = [],
+    pos = new Map();
+  for (const a of full.accounts.values()) {
+    const layer =
+      Math.max(-1, ...Array.from(a.sources, (id) => pos.get(id)?.layer ?? -1)) +
+      1;
+    (levels[layer] ??= []).push(a);
+    pos.set(a.id, { layer });
+  }
+  const w = Math.max(900, levels.length * 154),
+    h = Math.max(530, ...levels.map((l) => l.length * 170));
+  levels.forEach((l, i) =>
+    l.forEach((a, j) =>
+      Object.assign(pos.get(a.id), {
+        x: 70 + (i * (w - 140)) / Math.max(1, levels.length - 1),
+        y: (h * (j + 1)) / (l.length + 1),
+      }),
+    ),
+  );
+  return (
+    <div className="graph">
+      <div className="controls">
+        {[
+          ["Zoom out", Minus, Math.max(0.5, zoom - 0.2)],
+          ["Reset zoom", RotateCcw, 1],
+          ["Zoom in", Plus, Math.min(3, zoom + 0.2)],
+        ].map(([title, Icon, z]) => (
+          <button key={title} title={title} onClick={() => set(z)}>
+            <Icon size={17} />
+          </button>
+        ))}
+      </div>
+      <div
+        className="scroll"
+        ref={(el) => {
+          if (el && el.clientWidth < 700 && zoom === 1) {
+            const point = pos.get(selected);
+            if (point)
+              el.scrollLeft =
+                (point.x / w) * el.scrollWidth - el.clientWidth / 2;
+          }
+        }}
+      >
+        <svg
+          width={zoom * 100 + "%"}
+          style={{ minWidth: w * 0.79 * zoom, minHeight: h * 0.72 * zoom }}
+          viewBox={`0 0 ${w} ${h}`}
+        >
+          <defs>
+            {["#c9aaff", "#70d7c7", "#edc67c"].map((color, i) => (
+              <radialGradient key={i} id={"orb" + i} cx=".32" cy=".22" r=".8">
+                <stop stopColor="white" />
+                <stop offset=".35" stopColor={color} />
+                <stop
+                  offset="1"
+                  stopColor={["#483e85", "#165359", "#775230"][i]}
+                />
+              </radialGradient>
+            ))}
+            <linearGradient id="edge">
+              <stop stopColor="#7ac9c5" />
+              <stop offset="1" stopColor="#f1d49c" />
+            </linearGradient>
+          </defs>
+          {full.events.map(({ a, b, id, v }, i) => {
+            const { x, y } = pos.get(a),
+              end = pos.get(b),
+              mid = (x + end.x) / 2;
+            const path = `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
+            return (
+              <g key={id} opacity={i < state.events.length ? 1 : 0.15}>
+                <path
+                  d={path}
+                  stroke="url(#edge)"
+                  fill="none"
+                  strokeWidth="2"
+                />
+                <circle r="3" fill="#fff2cc">
+                  <animateMotion
+                    dur="2.8s"
+                    repeatCount="indefinite"
+                    path={path}
+                  />
+                </circle>
+                <text x={mid} y={(y + end.y) / 2 - 11}>
+                  {money(v)}
+                </text>
+              </g>
+            );
+          })}
+          {[...full.accounts.values()].map(({ id, role }, i) => {
+            const { x, y } = pos.get(id),
+              on = id === selected;
+            return (
+              <g
+                key={id}
+                className="node"
+                transform={`translate(${x} ${y})`}
+                tabIndex="0"
+                role="button"
+                aria-label={label(id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") choose(id);
+                }}
+                onClick={() => choose(id)}
+                opacity={state.accounts.has(id) ? 1 : 0.4}
+              >
+                <circle
+                  r={i ? 37 : 52}
+                  stroke={on ? "#efd39c" : "#c4ffff55"}
+                  fill="#101922df"
+                  strokeDasharray={on ? "" : "2 4"}
+                  strokeWidth="2"
+                />
+                <circle
+                  r={i ? 25 : 34}
+                  fill={`url(#orb${i ? (on ? 2 : 1) : 0})`}
+                />
+                <text className="letter" y="6">
+                  {id.slice(0, 4)}
+                </text>
+                <g
+                  transform={
+                    "translate(0 " + (y < h / 2 ? -86 : i ? 78 : 92) + ")"
+                  }
+                >
+                  <rect
+                    x="-64"
+                    y="-23"
+                    width="128"
+                    height="57"
+                    rx="9"
+                    fill={on ? "#3b3d35" : "#0a1014"}
+                    stroke={on ? "#edd5a0" : "#405254"}
+                    strokeWidth={on ? 2 : 1}
+                  />
+                  <text className="balance" y="0">
+                    {state.accounts.has(id)
+                      ? money(state.accounts.get(id).left)
+                      : "—"}
+                  </text>
+                  <text className="role" y="20">
+                    {role}
+                  </text>
+                </g>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}
+function Ledger({ events, open, current }) {
+  return (
+    <div className="ledger">
+      {events.map((e) => (
+        <button key={e.id} onClick={() => open(current === e.b ? e.a : e.b)}>
+          <small>{e.t}</small>
+          <span>
+            {e.a} → {e.b}
+          </span>
+          <b>{money(e.v)}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+function History({ a }) {
+  let sum = 0;
+  const series = a.events.map(
+    (e) => (sum = Math.max(0, sum + (e.b === a.id ? e.v : -e.v))),
+  );
+  const peak = Math.max(...series, 1);
+  return (
+    <svg
+      className="history"
+      viewBox="0 0 100 40"
+      role="img"
+      aria-label={"Balance after each transfer " + series.map(money).join(", ")}
+    >
+      {Array.from({ length: 24 }, (_, i) => {
+        const n = Math.floor((i * series.length) / 24);
+        const y = 38 - (35 * series[n]) / peak;
+        return (
+          <path
+            key={i}
+            d={`M${2 + i * 4} 39 V${y}`}
+            stroke={n === series.length - 1 ? "#e9d3aa" : "#91a2a8"}
+            strokeDasharray="1 3"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <title>
+              {a.events[n].t} · {money(series[n])}
+            </title>
+          </path>
+        );
+      })}
+    </svg>
+  );
+}
+function Detail({ account: a, choose }) {
+  if (!a)
+    return <aside>Select a connected account or advance the replay.</aside>;
+  return (
+    <aside>
+      <span className="gold">
+        <Landmark size={20} />
+        {a.role}
+      </span>
+      <h2>{label(a.id)}</h2>
+      <div className="amount">
+        <small>
+          {a.id === "ATM" ? "Cash withdrawn" : "Estimated remaining"}
+        </small>
+        <h2>{money(a.left)}</h2>
+        <History a={a} />
+      </div>
+      <div className="pair">
+        <div>
+          Received<b>{money(a.incoming)}</b>
+        </div>
+        <div>
+          Sent<b>{money(a.out)}</b>
+        </div>
+      </div>
+      <h3>
+        <Activity size={18} /> Review signals
+      </h3>
+      {a.reasons.length ? (
+        a.reasons.map((r) => <p key={r}>{r}</p>)
+      ) : (
+        <p>No review signals at this step.</p>
+      )}
+      <h3>Linked transfers</h3>
+      <Ledger events={a.events} current={a.id} open={choose} />
+      {/* Account navigation includes senders and receivers. */}
+      <div className="links">
+        {[...new Set([...a.sources, ...a.targets])].map((id) => (
+          <button key={id} onClick={() => choose(id)}>
+            {id}
+            <ArrowUpRight size={14} />
+          </button>
+        ))}
+      </div>
+    </aside>
+  );
+}
+function Explorer({ full, initial, trail }) {
+  const [n, setN] = useState(trail ? 1 : full.events.length),
+    [playing, play] = useState(false),
+    [selected, choose] = useState(trail ? full.events[0].b : initial);
+  const state = trace(full.events.slice(0, n)),
+    last = state.events.at(-1);
+  function seek(next) {
+    setN(next);
+    choose(full.events[next - 1].b);
+  }
+  useEffect(() => {
+    if (!playing) return;
+    if (n >= full.events.length) {
+      play(false);
+      return;
+    }
+    const t = setTimeout(() => seek(n + 1), 1550);
+    return () => clearTimeout(t);
+  }, [playing, n]);
+  return (
+    <div className="workspace">
+      <section>
+        <Graph {...{ full, state, selected, choose }} />
+        <div className="timeline">
+          <button
+            title={playing ? "Pause" : "Play"}
+            onClick={() => {
+              if (n === full.events.length) seek(1);
+              play(!playing);
+            }}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <div>
+            <span>
+              {last.t} IST · {last.a} → {last.b} · {money(last.v)}
+            </span>
+            <input
+              aria-label="Transfer"
+              type="range"
+              min={1}
+              max={full.events.length}
+              value={n}
+              onChange={(e) => {
+                play(false);
+                seek(+e.target.value);
+              }}
+            />
+          </div>
+          <small>
+            {n} / {full.events.length}
+          </small>
+        </div>
+        {trail && <Ledger events={state.events} open={choose} />}
+      </section>
+      <Detail account={state.accounts.get(selected)} choose={choose} />
+    </div>
+  );
+}
+function UploadCase({ load }) {
+  const [error, set] = useState("");
+  return (
+    <section className="panel upload">
+      <Upload size={36} />
+      <h2>Import transactions</h2>
+      <p>
+        Start with the reported transfer. Use one day of synthetic data, whole
+        rupees and 24-hour times (HH:mm). Use ATM for cash withdrawals. Up to
+        1,000 rows.
+      </p>
+      <p>Transaction ID, Sender, Receiver, Amount, Timestamp</p>
+      <label className="primary">
+        Choose CSV
+        <input
+          hidden
+          type="file"
+          accept=".csv"
+          onChange={async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            e.target.value = "";
+            try {
+              if (file.size > 1000000) throw Error("Choose a CSV under 1 MB.");
+              load(parse(await file.text()));
+            } catch (err) {
+              set(err.message);
+            }
+          }}
+        />
+      </label>
+      <button onClick={() => save(sample, "demo.csv")}>Download sample</button>
+      <button onClick={() => load(demo)}>Use demo case</button>
+      <p role="alert">{error}</p>
+    </section>
+  );
+}
+function App() {
+  const [page, setPage] = useState(location.hash.slice(1)),
+    [menu, toggle] = useState(false),
+    [rows, setRows] = useState(demo),
+    [id, select] = useState("X"),
+    [notes, note] = useState("");
+  useEffect(() => {
+    function route() {
+      setPage(location.hash.slice(1));
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
+  }, []);
+  function go(p) {
+    toggle(false);
+    location.hash = p;
+  }
+  function load(r, p = "dashboard") {
+    if (rows !== r) note("");
+    setRows(r);
+    select(trace(r).ranked[0]?.id || r[0].b);
+    go(p);
+  }
+  function open(id) {
+    select(id);
+    go("network");
+  }
+  const full = trace(rows),
+    { events, accounts, ranked, total, left } = full,
+    home = !pages[page] && page !== "upload";
+  const title = rows === demo ? "MT-001 · Demo case" : "MT-002 · Imported case";
+  const stats = {
+    "Reported amount": money(total),
+    "Estimated remaining": money(left),
+    "Cash withdrawn": money(total - left),
+    "Linked transfers": events.length + " / " + rows.length,
+    Accounts: accounts.size - Number(accounts.has("ATM")),
+  };
+  const summary =
+    "The top " +
+    Math.min(3, ranked.length) +
+    " accounts hold an estimated " +
+    money(ranked.slice(0, 3).reduce((s, a) => s + a.left, 0)) +
+    " in disputed funds.";
+  const disclaimer =
+    "This estimate follows disputed funds first, starting at the earliest transfer. Review signals are illustrative. Balances and recoverability are unverified.";
+  function report() {
+    save(
+      [
+        title,
+        ...Object.entries(stats).map(([k, v]) => k + " — " + v),
+        summary,
+        disclaimer,
+        "",
+        "Accounts by estimated remaining funds",
+        ...Array.from(new Set([...ranked, ...accounts.values()]), (a) =>
+          [a.id, a.role, money(a.left), ...a.reasons].join(" | "),
+        ),
+        "",
+        "Traced transfers (IST)",
+        ...events.map((e) =>
+          [e.id, e.t, e.a + " → " + e.b, money(e.v)].join(" | "),
+        ),
+        "",
+        "Analyst notes",
+        notes,
+      ].join("\n"),
+      "MuleTrace-report.txt",
+    );
+  }
+  return (
+    <div className={home ? "landing" : "app"}>
+      <header>
+        <a className="brand" href="#home" onClick={() => toggle(false)}>
+          <Fingerprint />
+          MuleTrace<span>India</span>
+        </a>
+        <nav className={menu ? "show" : ""}>
+          {Object.entries(pages).map(([p, name]) => (
+            <a
+              key={p}
+              className={page === p ? "active" : ""}
+              href={"#" + p}
+              onClick={() => toggle(false)}
+            >
+              {name}
+            </a>
+          ))}
+        </nav>
+        <button className="new" onClick={() => go("upload")}>
+          <Plus size={16} />
+          New case
+        </button>
+        <button
+          className="menu"
+          aria-label="Menu"
+          onClick={() => toggle(!menu)}
+        >
+          {menu ? <X /> : <Menu />}
+        </button>
+      </header>
+      {home ? (
+        <Home start={() => load(demo, "network")} />
+      ) : (
+        <main className="content">
+          {page === "upload" ? (
+            <UploadCase load={load} />
+          ) : (
+            <>
+              <div className="heading">
+                <h2>{page === "network" ? "Network explorer" : pages[page]}</h2>
+                <span className="gold">
+                  <ShieldCheck size={18} />
+                  {title}
+                </span>
+              </div>
+              {["network", "trail"].includes(page) ? (
+                <Explorer
+                  key={page}
+                  full={full}
+                  initial={id}
+                  trail={page === "trail"}
+                />
+              ) : (
+                <>
+                  <div className="stats">
+                    {Object.entries(stats).map(([k, v]) => (
+                      <div key={k}>
+                        <small>{k}</small>
+                        <h2>{v}</h2>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="columns">
+                    <section className="panel">
+                      <span className="gold">
+                        <Network size={19} />
+                        Recovery priority
+                      </span>
+                      <h2>
+                        {ranked.length
+                          ? summary
+                          : "No traced funds remain in accounts."}
+                      </h2>
+                      {(page === "dashboard" ? ranked.slice(0, 3) : ranked).map(
+                        (a, i) => (
+                          <button
+                            className="rank"
+                            key={a.id}
+                            onClick={() => open(a.id)}
+                          >
+                            <small>{String(i + 1).padStart(2, "0")}</small>
+                            <div>
+                              {label(a.id)}
+                              <small>
+                                {a.role} ·{" "}
+                                {page === "recovery"
+                                  ? a.reasons.join(" · ") || "No review signals"
+                                  : a.reasons.length + " signals"}
+                              </small>
+                            </div>
+                            <span
+                              style={{ width: (100 * a.left) / left + "%" }}
+                            />
+                            <b>{money(a.left)}</b>
+                            <ArrowUpRight size={17} />
+                          </button>
+                        ),
+                      )}
+                      <p>{disclaimer}</p>
+                      <button
+                        className="primary"
+                        onClick={() =>
+                          go(page === "dashboard" ? "recovery" : "network")
+                        }
+                      >
+                        {page === "dashboard"
+                          ? "Review all accounts"
+                          : "Explore network"}{" "}
+                        <ArrowRight size={17} />
+                      </button>
+                    </section>
+                    <aside>
+                      {page === "report" && (
+                        <>
+                          <h3>Analyst notes</h3>
+                          <textarea
+                            placeholder="Add observations…"
+                            value={notes}
+                            onChange={(e) => note(e.target.value)}
+                          />
+                          <button className="primary" onClick={report}>
+                            <Download size={16} />
+                            Export report
+                          </button>
+                        </>
+                      )}
+                      <h3>Money trail · IST</h3>
+                      <Ledger events={events} open={open} />
+                      <button onClick={() => go("trail")}>
+                        <Play size={15} />
+                        Replay trail
+                      </button>
+                    </aside>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </main>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

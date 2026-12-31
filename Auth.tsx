@@ -27,6 +27,40 @@ export async function archiveFetch(path: string, init?: RequestInit) {
 
 export function SignIn({ label = "Sign in" }: { label?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [version, reset] = useState(0);
+  return (
+    <>
+      <button
+        className="signin"
+        onClick={() => {
+          reset((n) => n + 1);
+          dialog.current?.showModal();
+        }}
+      >
+        <Fingerprint size={18} />
+        {label}
+      </button>
+      <dialog
+        ref={dialog}
+        className="auth"
+        aria-label="Investigator access"
+        onClose={() => {
+          dialog.current?.querySelector("form")?.reset();
+        }}
+      >
+        <AccessForm key={version} close={() => dialog.current?.close()} />
+      </dialog>
+    </>
+  );
+}
+
+export function AccessForm({
+  close,
+  pending,
+}: {
+  close?: () => void;
+  pending?: boolean;
+}) {
   const [register, setRegister] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -55,7 +89,7 @@ export function SignIn({ label = "Sign in" }: { label?: string }) {
         setError("Check your email for verification, then sign in.");
         return;
       }
-      dialog.current?.close();
+      close?.();
     } catch {
       setError("Unable to reach Neon Auth. Please try again.");
     } finally {
@@ -63,97 +97,79 @@ export function SignIn({ label = "Sign in" }: { label?: string }) {
     }
   }
   return (
-    <>
-      <button
-        className="signin"
-        onClick={() => {
-          setError("");
-          dialog.current?.showModal();
-        }}
-      >
-        <Fingerprint size={18} />
-        {label}
+    <form onSubmit={submit}>
+      {close && (
+        <div className="heading">
+          <span className="gold">
+            <Fingerprint />
+            MuleTrace India
+          </span>
+          <button type="button" aria-label="Close" onClick={close}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
+      <h2>
+        {register
+          ? "Create investigator account"
+          : close
+            ? "Investigator sign in"
+            : "Sign in"}
+      </h2>
+      <p>Access your investigations and saved reports.</p>
+      {register && (
+        <label>
+          Full name
+          <input
+            required
+            name="name"
+            className="search"
+            autoComplete="name"
+            maxLength={100}
+          />
+        </label>
+      )}
+      <label>
+        Email
+        <input
+          required
+          type="email"
+          name="email"
+          autoComplete="email"
+          className="search"
+        />
+      </label>
+      <label>
+        Password
+        <input
+          required
+          type="password"
+          name="password"
+          minLength={8}
+          maxLength={128}
+          autoComplete={register ? "new-password" : "current-password"}
+          className="search"
+          placeholder="At least 8 characters"
+        />
+      </label>
+      {(!auth || error) && (
+        <p role="alert">{!auth ? "Neon Auth is not configured." : error}</p>
+      )}
+      <button disabled={busy || !auth || pending} className="primary">
+        {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
       </button>
-      <dialog
-        ref={dialog}
-        className="auth"
-        aria-label="Investigator access"
-        onClose={() => {
-          dialog.current?.querySelector("form")?.reset();
+      <button
+        className="switchAuth"
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setRegister(!register);
+          setError("");
         }}
       >
-        <form onSubmit={submit}>
-          <div className="heading">
-            <span className="gold">
-              <Fingerprint />
-              MuleTrace India
-            </span>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => dialog.current?.close()}
-            >
-              <X size={16} />
-            </button>
-          </div>
-          <h2>
-            {register ? "Create investigator account" : "Investigator sign in"}
-          </h2>
-          <p>Access your private cases and report history.</p>
-          {register && (
-            <label>
-              Full name
-              <input
-                required
-                name="name"
-                className="search"
-                autoComplete="name"
-                maxLength={100}
-              />
-            </label>
-          )}
-          <label>
-            Email
-            <input
-              required
-              type="email"
-              name="email"
-              autoComplete="email"
-              className="search"
-            />
-          </label>
-          <label>
-            Password
-            <input
-              required
-              type="password"
-              name="password"
-              minLength={8}
-              maxLength={128}
-              autoComplete={register ? "new-password" : "current-password"}
-              className="search"
-              placeholder="At least 8 characters"
-            />
-          </label>
-          {(!auth || error) && (
-            <p role="alert">{!auth ? "Neon Auth is not configured." : error}</p>
-          )}
-          <button disabled={busy || !auth} className="primary">
-            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setRegister(!register);
-              setError("");
-            }}
-          >
-            {register ? "Back to sign in" : "Create account"}
-          </button>
-        </form>
-      </dialog>
-    </>
+        {register ? "Back to sign in" : "Create account"}
+      </button>
+    </form>
   );
 }
 

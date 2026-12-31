@@ -18,9 +18,10 @@ from population import FILE, scan
 from storage import scoped
 
 router = APIRouter(prefix="/api/review")
+analysis = APIRouter(prefix="/review")
 
 
-@router.get("/population")
+@analysis.get("/population")
 @lru_cache(maxsize=1)
 def population():
     events, _, devices, _, labels = read_graph(gzip.decompress(FILE.read_bytes()).decode(), limit=50000)
@@ -29,7 +30,7 @@ def population():
                 rings=scan()["rings"])
 
 
-@router.post("/combine")
+@analysis.post("/combine")
 def combine(files: list[str]):
     if not 1 <= len(files) <= 8 or sum(len(f.encode()) for f in files) > 1000000:
         raise HTTPException(413, "Choose up to eight files totalling 1 MB.")

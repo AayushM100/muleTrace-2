@@ -74,27 +74,6 @@ export interface Frame extends Scenario {
 export const money = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-export async function analyze(
-  raw: string,
-  transaction?: string,
-): Promise<Analysis> {
-  const query = transaction ? "?" + new URLSearchParams({ transaction }) : "";
-  const response = await fetch("/api/analyze" + query, {
-    method: "POST",
-    body: raw,
-  });
-  if (
-    response.status >= 500 ||
-    !response.headers.get("content-type")?.includes("application/json")
-  )
-    throw Error(
-      "Analysis service unavailable. Start the Python API and retry.",
-    );
-  const data = await response.json();
-  if (!response.ok) throw Error(data.detail || "Analysis failed");
-  return data;
-}
-
 // Replay only the server-attributed portion of each transfer, in paise.
 export function replay(
   result: Analysis,

@@ -27,7 +27,7 @@ Open [MuleTrace](http://127.0.0.1:8012). FastAPI serves both the build and API. 
 
 ## Investigator access
 
-Guests can explore synthetic data, replay a trail and export the current local analysis. Sign in to save an investigation, open the Cases tab or retrieve any saved report. Select **Sign in → Create account** for an email and password account. Use the profile initial to sign out. Sign-out clears the local workspace, including unsaved edits.
+The globe landing page appears before the workspace, including on direct links. Choose **Sign in**, **Create account** or **Try demo**. A demo session survives a refresh in this tab. **Exit demo** returns to the landing page and clears guest review activity. Demo users can investigate synthetic data and export a local analysis. Only signed-in investigators can access private cases, report history and shared teams. Use the profile initial to sign out. Sign-out clears the current workspace, including unsaved edits.
 
 Enable Managed Better Auth with email and password on the same Neon branch as the database. Allow localhost for local testing. For deployment configure the exact trusted application origin. Before building, put the public Auth base URL from Neon in the ignored `.env.local` alongside the private PostgreSQL connection. Rebuild and restart after changing branches.
 
@@ -55,13 +55,15 @@ The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, 
 
 ## Demo walkthrough
 
-1. Click **Trace funds**. The nine transfers beginning at TX001 cover 26 minutes. Select X to inspect its ₹53,000 received and ₹20,000 withdrawn.
+1. Click **Try demo** from the landing page. The nine transfers beginning at TX001 cover 26 minutes. Select X to inspect its ₹53,000 received and ₹20,000 withdrawn.
 2. Open **Money Trail** and press play. The graph shows the attributed portion of each transfer. Faded links give context for later steps. The score always uses the full observation period.
 3. **Recovery** ranks X, D and E first. They hold ₹69,000 of the estimated ₹80,000 left. **Case Report** exports a text file with notes, rules, traced amounts and both estimates.
 4. **Signals** covers the whole graph, including accounts outside this complaint. Search for SHOP and POOL to compare an ordinary merchant with an injected collector. Select any transfer to start a new investigation.
 5. In **Network** choose R01 to see the eight-way ring. Choose MIX and switch attribution to see how opening funds change the estimate from ₹2,000 to ₹8,000.
 
 ## Input and API
+
+The standard analysis routes require a Neon bearer token. Public demo versions of the four stateless tools use the prefix `/api/demo` in place of `/api` for `/analyze`, `/rings`, `/review/population` and `/review/combine`. There are no demo routes for private archives or team storage.
 
 **New case** accepts UTF-8 synthetic files up to 1 MB and 1,000 transfers. Reloading clears unsaved edits. Reopen a saved investigation from Cases.
 

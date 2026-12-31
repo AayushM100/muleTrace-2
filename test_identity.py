@@ -39,6 +39,16 @@ class SessionTests(AuthTest):
             self.assertEqual((await c.post("/api/cases", json={})).status_code, 401)
             self.assertEqual((await c.put("/api/cases/"+str(uuid4()), json={})).status_code, 401)
 
+    async def test_investigation_gate(self):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test") as c:
+            for method,path in (("GET","/rings"), ("GET","/review/population"), ("POST","/analyze"), ("POST","/review/combine")):
+                self.assertEqual((await c.request(method,"/api"+path)).status_code,401)
+            for path in ("/api/demo/cases","/api/demo/review/teams"):
+                self.assertEqual((await c.get(path)).status_code,404)
+            raw = "sender,receiver,amount,timeStamp,transaction_id\nA,B,100,10:00,t1"
+            for path,headers in (("/api/demo/analyze",{}),("/api/analyze",authorization(self.owner))):
+                self.assertEqual((await c.post(path,content=raw,headers=headers)).status_code,200)
+
     async def test_invalid_identity(self):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
             for claims in [dict(exp=1), dict(aud="another app"), dict(iss="https://other.invalid"),

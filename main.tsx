@@ -1,5 +1,6 @@
 import { useGraphViewport } from "./graphViewport";
-import { SignIn, Profile, useInvestigator } from "./Auth";
+import { analyze, DEMO_KEY } from "./analysis";
+import { AccessForm, SignIn, Profile, useInvestigator } from "./Auth";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -29,9 +30,9 @@ import "@fontsource-variable/manrope";
 import "@fontsource/instrument-serif";
 import "@fontsource/instrument-serif/400-italic.css";
 import "./style.css";
+import "./entrance.css";
 import Globe from "./Globe";
 import {
-  analyze,
   replay,
   money,
   type Account,
@@ -756,16 +757,93 @@ function UploadCase({ load }: { load: (text: string) => void }) {
 }
 function App() {
   const { user, pending } = useInvestigator();
+  const [demoMode, setDemoMode] = useState(
+    () => sessionStorage.getItem(DEMO_KEY) === "active",
+  );
+  useLayoutEffect(() => {
+    if (user) {
+      sessionStorage.removeItem(DEMO_KEY);
+      setDemoMode(false);
+    }
+  }, [user?.id]);
+  function exitDemo() {
+    sessionStorage.removeItem(DEMO_KEY);
+    sessionStorage.removeItem("mt-demo-v1-guest");
+    history.replaceState(null, "", location.pathname + location.search);
+    setDemoMode(false);
+    window.scrollTo(0, 0);
+  }
+  if (!user && !demoMode)
+    return (
+      <main className="landing entrance">
+        <div className="entrySky">
+          <Globe />
+          <div className="rays" />
+        </div>
+        <header>
+          <div className="brand">
+            <Fingerprint />
+            MuleTrace<span>India</span>
+          </div>
+        </header>
+        <section className="welcome">
+          <h1>
+            Trace the money.
+            <br />
+            <em>Uncover the network.</em>
+          </h1>
+          <p>
+            Follow stolen funds across accounts and see where investigators
+            could recover the most.
+          </p>
+        </section>
+        <section className="accessCard auth">
+          <div className="gold">
+            <ShieldCheck size={18} /> Investigator access
+          </div>
+          <AccessForm pending={pending} />
+          <div className="entryDivider">or</div>
+          <button
+            className="tryDemo"
+            onClick={() => {
+              sessionStorage.setItem(DEMO_KEY, "active");
+              setDemoMode(true);
+            }}
+          >
+            <ScanLine size={18} />
+            Try demo
+            <ArrowRight size={16} />
+          </button>
+          <small>Explore synthetic data without an account.</small>
+        </section>
+      </main>
+    );
+  return <Workspace user={user} exitDemo={exitDemo} />;
+}
+
+function Workspace({
+  user,
+  exitDemo,
+}: {
+  user: ReturnType<typeof useInvestigator>["user"];
+  exitDemo: () => void;
+}) {
   const [lastUser, setLastUser] = useState<string | null>(null);
   useEffect(() => {
-    if (pending) return;
     if (lastUser && lastUser !== user?.id) {
       window.location.reload();
       return;
     }
     if (user) setLastUser(user.id);
-  }, [user?.id, pending, lastUser]);
-  const [page, setPage] = useState(location.hash.slice(1)),
+  }, [user?.id, lastUser]);
+  const [page, setPage] = useState(() => {
+      const requested = location.hash.slice(1);
+      return Object.hasOwn(pages, requested) ||
+        Object.hasOwn(tools, requested) ||
+        requested === "upload"
+        ? requested
+        : "network";
+    }),
     [menu, toggle] = useState(false),
     [raw, setRaw] = useState(demo),
     [data, setData] = useState<Analysis | null>(null),
@@ -777,6 +855,9 @@ function App() {
     [dirty, setDirty] = useState(false),
     [notes, note] = useState("");
   useEffect(() => {
+    if (page !== location.hash.slice(1))
+      history.replaceState(null, "", "#" + page);
+    window.scrollTo(0, 0);
     load(demo, null);
     function route() {
       setPage(location.hash.slice(1));
@@ -929,7 +1010,13 @@ function App() {
           <Plus size={16} />
           New case
         </button>
-        {user ? <Profile email={user.email} /> : !pending && <SignIn />}
+        {user ? (
+          <Profile email={user.email} />
+        ) : (
+          <button className="signin" onClick={exitDemo}>
+            Exit demo
+          </button>
+        )}
         <button
           className="menu"
           aria-label="Menu"
@@ -1003,17 +1090,10 @@ function App() {
               <section className="panel upload">
                 <ShieldCheck size={32} />
                 <h2>Your cases</h2>
-                {pending ? (
-                  <p>Checking session…</p>
-                ) : (
-                  <>
-                    <p>
-                      Sign in to reopen investigations and view your saved
-                      reports.
-                    </p>
-                    <SignIn label="Sign in to view cases" />
-                  </>
-                )}
+                <p>
+                  Sign in to reopen investigations and view your saved reports.
+                </p>
+                <SignIn label="Sign in to view cases" />
               </section>
             )
           ) : page === "upload" ? (
@@ -1075,7 +1155,7 @@ function App() {
                     }}
                   />
                 ) : (
-                  !pending && <SignIn label="Sign in to save" />
+                  <SignIn label="Sign in to save" />
                 )}
               </div>
               {page === "signals" ? (

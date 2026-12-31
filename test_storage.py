@@ -22,7 +22,7 @@ class Offline(AuthTest):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test", headers=authorization(self.owner)) as c:
             with patch.object(storage, "URL", None):
                 self.assertEqual((await c.get("/api/cases")).status_code, 503)
-                self.assertEqual((await c.post("/api/analyze", content=RAW)).status_code, 200)
+                self.assertEqual((await c.post("/api/demo/analyze", content=RAW)).status_code, 200)
             with patch.object(storage, "connect", side_effect=psycopg.Error("private connection info")):
                 response = await c.get("/api/cases")
                 self.assertEqual(response.status_code, 503)

@@ -18,8 +18,7 @@ const shot = async (n) => {
   await p.screenshot({ path: ".preview" + n + ".png" });
 };
 async function login(page, suffix) {
-  await page.locator("header .signin").click();
-  const form = page.locator("dialog[open]");
+  const form = page.locator(".accessCard form");
   await form.locator("[name=email]").fill(process.env["TEST_EMAIL" + suffix]);
   await form
     .locator("[name=password]")
@@ -30,7 +29,7 @@ async function login(page, suffix) {
 async function logout(page) {
   await page.getByLabel("Investigator profile").click();
   await page.getByText("Sign out", { exact: true }).click();
-  await page.locator("header .signin").waitFor();
+  await page.locator(".tryDemo").waitFor();
 }
 async function fitGraph() {
   const svg = p.locator(".graph .scroll > svg");
@@ -176,14 +175,37 @@ async function dragAccount() {
   await p.getByTitle("Reset account positions").click();
   await p.getByTitle("Reset zoom", { exact: true }).click();
 }
+await p.locator(".tryDemo").waitFor();
 await shot(1);
+await p.setViewportSize({ width: 390, height: 844 });
+await shot("gateMobile");
+assert.ok(
+  await p
+    .locator(".accessCard small")
+    .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+);
+await p.setViewportSize({ width: 1340, height: 890 });
+await p.getByRole("button", { name: "Create account" }).click();
+await p.locator("[name=name]").waitFor();
+await p.getByText("Back to sign in").click();
+await p.goto(process.argv[2] + "/#rings");
+await p.reload();
+await p.locator(".tryDemo").waitFor();
+assert.equal(await p.locator("nav, .graph, .ringRow").count(), 0);
+await p.locator(".tryDemo").click();
+await p.getByText("Ring discovery", { exact: true }).waitFor();
+await p.reload();
+await p.getByText("Ring discovery", { exact: true }).waitFor();
+await p.getByRole("button", { name: "Exit demo" }).click();
+await p.locator(".tryDemo").waitFor();
+assert.equal(await p.locator("nav").count(), 0);
+
 assert.equal(
   (await p.request.get(process.argv[2] + "/api/cases")).status(),
   401,
 );
 if (process.env.MULETRACE_TEST_NAME) await login(p, 1);
-
-await p.locator(".launch").click();
+else await p.locator(".tryDemo").click();
 await p.getByText("Account X", { exact: true }).waitFor();
 await shot(2);
 await navigateGraph("network");
@@ -291,7 +313,7 @@ if (process.env.MULETRACE_TEST_NAME) {
   const other = await browser.newPage();
   other.setDefaultTimeout(30000);
   await other.goto(process.argv[2] + "/#cases");
-  await other.getByText("Sign in to view cases").waitFor();
+  await other.locator(".tryDemo").waitFor();
   const listing = other.waitForResponse((r) => r.url().endsWith("/api/cases"));
   await login(other, 2);
   const response = await listing;
@@ -318,6 +340,8 @@ if (process.env.MULETRACE_TEST_NAME) {
   await logout(other);
   await other.close();
   await logout(p);
+  assert.equal(await p.locator("nav").count(), 0);
+  await p.locator(".tryDemo").click();
   await p.locator("nav a[href='#cases']").click();
   await p.getByText("Sign in to view cases").waitFor();
   assert.equal(await p.locator("textarea").count(), 0);

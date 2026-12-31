@@ -132,13 +132,13 @@ class API(unittest.IsolatedAsyncioTestCase):
     async def test_api(self):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as c:
             self.assertEqual((await c.get("/api/health")).status_code, 200)
-            response = await c.post("/api/analyze?transaction=R01", content=RAW)
+            response = await c.post("/api/demo/analyze?transaction=R01", content=RAW)
             self.assertEqual(response.json()["disputed"]["left"], 50000)
-            response = await c.post("/api/analyze?transaction=absent", content=RAW)
+            response = await c.post("/api/demo/analyze?transaction=absent", content=RAW)
             self.assertEqual(response.status_code, 422)
             for raw in ("", "{", '{"transfers":[{}]}', b"\xff", HEADER+"1,A,B,0,10:00",
                         HEADER+"1,A,B,1,25:00", HEADER+"1,A,B,1,10:00\n1,B,A,1,10:01",
                         HEADER+"1,A,B,0.001,10:01", HEADER+"1,,B,1,10:00",
                         RAW.replace("BEN-A", "BAD", 1)):
-                self.assertEqual((await c.post("/api/analyze", content=raw)).status_code, 422)
-            self.assertEqual((await c.post("/api/analyze", content="x"*1000001)).status_code, 413)
+                self.assertEqual((await c.post("/api/demo/analyze", content=raw)).status_code, 422)
+            self.assertEqual((await c.post("/api/demo/analyze", content="x"*1000001)).status_code, 413)

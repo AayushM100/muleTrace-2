@@ -1,0 +1,192 @@
+.entrance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(390px, 34vw, 480px);
+  gap: 4vw;
+  align-items: center;
+  padding: 88px 7vw 64px 3vw;
+  overflow: hidden;
+  isolation: isolate;
+}
+.entrance header {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.entrySky {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -14%;
+  width: 90%;
+  z-index: -1;
+}
+.welcome {
+  text-align: center;
+  align-self: start;
+  margin-top: clamp(58px, 14svh, 210px);
+}
+.welcome h1 {
+  font-size: min(6.8vw, 10svh);
+}
+.welcome p {
+  max-width: 450px;
+  margin: 24px auto 0;
+  color: #c3cbd1;
+  font-size: clamp(15px, 1.2vw, 19px);
+  line-height: 1.65;
+}
+.accessCard {
+  background:
+    radial-gradient(ellipse at 100% 0%, #38615d50, transparent 67%),
+    linear-gradient(140deg, #111b21f5, #0c1118ed);
+  border: 1px solid #9cdcd42b;
+  border-radius: 30px;
+  padding: clamp(26px, 3vw, 44px);
+  box-shadow:
+    0 30px 90px #0005,
+    inset 0 1px #beffe709;
+  backdrop-filter: blur(20px);
+}
+.accessCard .gold {
+  font-size: 13px;
+  letter-spacing: 0.025em;
+  margin-bottom: 18px;
+}
+.accessCard h2 {
+  font-size: clamp(28px, 2.65vw, 36px);
+}
+.accessCard p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #b0bfc2;
+  margin: 8px 0 24px;
+}
+.accessCard label {
+  display: block;
+  font-size: 14px;
+  color: #deebed;
+}
+.accessCard .search {
+  display: block;
+  width: 100%;
+  margin: 8px 0 19px;
+  background: #060d1380;
+  padding: 14px;
+}
+.accessCard button {
+  width: 100%;
+  border-radius: 24px;
+}
+.accessCard .primary {
+  margin: 6px 0 0;
+}
+.accessCard .switchAuth {
+  border: 0;
+  background: none;
+  color: #a3e4d9;
+  font-size: 14px;
+  padding: 14px 0 4px;
+}
+.accessCard .switchAuth:hover {
+  text-decoration: underline;
+}
+.entryDivider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0;
+  color: #91a3a7;
+  font-size: 13px;
+}
+.entryDivider:before,
+.entryDivider:after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #88adae30;
+}
+.accessCard .tryDemo {
+  padding: 13px;
+  color: #d4efec;
+  border-color: #77bcb556;
+  background: #85d0c609;
+}
+.accessCard .tryDemo:hover {
+  background: #85d0c620;
+  border-color: #8cd3c9;
+}
+.accessCard small {
+  display: block;
+  text-align: center;
+  margin-top: 12px;
+  color: #a5b7ba;
+}
+.accessCard [role="alert"] {
+  color: #ffb7a7;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  .entrance {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0 18px 32px;
+  }
+  .entrance header {
+    height: 64px;
+  }
+  .entrySky {
+    height: clamp(280px, 40svh, 420px);
+    left: 0;
+    width: 100%;
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+  .welcome {
+    align-self: center;
+    margin: 0;
+    padding: 80px 0 0;
+    height: clamp(248px, 34svh, 380px);
+  }
+  .welcome h1 {
+    font-size: min(11vw, 6.4svh, 64px);
+  }
+  .welcome p {
+    display: none;
+  }
+  .accessCard {
+    width: min(440px, 100%);
+    padding: 24px;
+    border-radius: 24px;
+  }
+  .accessCard .gold {
+    margin-bottom: 12px;
+  }
+  .accessCard p {
+    margin-bottom: 17px;
+  }
+  .accessCard .search {
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    font-size: 16px;
+  }
+  .entryDivider {
+    margin: 11px 0;
+  }
+}
+@media (min-width: 961px) and (max-height: 780px) {
+  .entrance {
+    padding-block: 68px 32px;
+  }
+  .entrance header {
+    height: 68px;
+  }
+  .welcome {
+    margin-top: 12svh;
+  }
+  .accessCard {
+    padding: 26px 32px;
+  }
+  .accessCard .search {
+    margin-bottom: 14px;
+    padding: 12px;
+  }
+}

@@ -1,3 +1,4 @@
+import { analysisFetch } from "./analysis";
 import { useEffect, useState } from "react";
 import { ArrowRight, Orbit, Download } from "lucide-react";
 import { money, type Analysis, type Ring } from "./case";
@@ -24,7 +25,7 @@ export function Rings({
   const [index, select] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/rings", { signal: controller.signal })
+    analysisFetch("/rings", { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw Error();
         return res.json();

@@ -3,7 +3,7 @@ import os
 import re
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse
 from storage import router
 from engine import analyze
 from population import scan
-from workspace import router as review
+from identity import investigator
+from workspace import router as review, analysis
 
 app = FastAPI(title="MuleTrace India · Synthetic investigations")
 
@@ -42,12 +43,16 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/api/rings")
+tools = APIRouter()
+tools.include_router(analysis)
+
+
+@tools.get("/rings")
 def population_rings():
     return scan()
 
 
-@app.post("/api/analyze")
+@tools.post("/analyze")
 async def investigate(request: Request, transaction: str | None = None):
     data = bytearray()
     async for chunk in request.stream():
@@ -61,6 +66,10 @@ async def investigate(request: Request, transaction: str | None = None):
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
+
+# Only stateless synthetic tools have a public demo route.
+app.include_router(tools, prefix="/api", dependencies=[Depends(investigator)])
+app.include_router(tools, prefix="/api/demo")
 
 dist = Path(__file__).parent / "dist"
 if dist.is_dir():

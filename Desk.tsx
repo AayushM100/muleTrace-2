@@ -1,7 +1,8 @@
 import benchmark from "./benchmark.json";
 import { useEffect, useMemo, useState } from "react";
 import { SignIn } from "./Auth";
-import { analyze, money, type Analysis } from "./case";
+import { analyze, analysisFetch } from "./analysis";
+import { money, type Analysis } from "./case";
 import {
   defaults,
   evaluate,
@@ -675,7 +676,7 @@ function Data({
       const list = Array.from(files);
       if (list.reduce((v, f) => v + f.size, 0) > 1000000)
         throw Error("Limit files to 1 MB.");
-      const res = await fetch("/api/review/combine", {
+      const res = await analysisFetch("/review/combine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(await Promise.all(list.map((f) => f.text()))),
@@ -792,7 +793,7 @@ export function Review(props: Props) {
     if (boardOnly || selected === "current") return;
     const promise =
       selected === "population"
-        ? (population ??= fetch("/api/review/population").then((r) => {
+        ? (population ??= analysisFetch("/review/population").then((r) => {
             if (!r.ok) throw Error();
             return r.json();
           }))

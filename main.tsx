@@ -3,6 +3,7 @@ import { SignIn, Profile, useInvestigator } from "./Auth";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Shrink,
   Maximize,
   Minimize,
   Fingerprint,
@@ -146,6 +147,7 @@ function Graph({
     viewBox,
     background,
     zoomBy,
+    fit,
     reset,
     toggle,
     fullscreen,
@@ -184,6 +186,7 @@ function Graph({
       !point ||
       drag.current ||
       fullscreen ||
+      view.frame ||
       view.zoom !== 1 ||
       view.x ||
       view.y
@@ -290,6 +293,13 @@ function Graph({
             </button>
           ))}
           <button
+            title="Fit to Screen"
+            aria-label="Fit to Screen"
+            onClick={fit}
+          >
+            <Shrink size={17} />
+          </button>
+          <button
             title="Reset account positions"
             aria-label="Reset account positions"
             onClick={() => place(new Map())}
@@ -314,7 +324,11 @@ function Graph({
             ref={canvas}
             width="100%"
             style={{
-              minWidth: fullscreen ? 0 : w * (compact ? 0.78 : 0.74),
+              minWidth:
+                fullscreen || view.frame ? 0 : w * (compact ? 0.78 : 0.74),
+              aspectRatio: view.frame && !fullscreen ? w + "/" + h : undefined,
+              minHeight: view.frame && !fullscreen ? "45dvh" : undefined,
+              maxHeight: view.frame && !fullscreen ? "68dvh" : undefined,
               display: "block",
             }}
             viewBox={viewBox}

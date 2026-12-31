@@ -32,6 +32,41 @@ async function logout(page) {
   await page.getByText("Sign out", { exact: true }).click();
   await page.locator("header .signin").waitFor();
 }
+async function fitGraph() {
+  const svg = p.locator(".graph .scroll > svg");
+  await svg.waitFor();
+  const positions = () =>
+    svg
+      .locator(".node")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("transform")));
+  const before = await positions();
+  await p.getByRole("button", { name: "Fit to Screen" }).click();
+  assert.deepEqual(await positions(), before);
+  const fitted = await svg.boundingBox();
+  assert.ok(
+    fitted.y >= -1 && fitted.y + fitted.height <= p.viewportSize().height + 1,
+  );
+  const bounds = await svg.evaluate((el) => {
+    const panel = el.parentElement.getBoundingClientRect();
+    const rects = Array.from(el.querySelectorAll(".node, path, text"), (n) =>
+      n.getBoundingClientRect(),
+    );
+    return [
+      Math.min(...rects.map((r) => r.left)) - panel.left,
+      panel.right - Math.max(...rects.map((r) => r.right)),
+      Math.min(...rects.map((r) => r.top)) - panel.top,
+      panel.bottom - Math.max(...rects.map((r) => r.bottom)),
+    ];
+  });
+  assert.ok(
+    bounds.every((n) => n >= 0),
+    "Clipped content: " + bounds,
+  );
+  assert.ok(
+    Math.abs(bounds[0] - bounds[1]) < 3 && Math.abs(bounds[2] - bounds[3]) < 3,
+    "Off-center graph: " + bounds,
+  );
+}
 async function navigateGraph(name) {
   const svg = p.locator(".graph .scroll > svg");
   const original = await svg.getAttribute("viewBox");
@@ -77,6 +112,7 @@ async function navigateGraph(name) {
     Math.abs(end.x - start.x - 48) < 2 && Math.abs(end.y - start.y - 36) < 2,
   );
   assert.equal(await node.getAttribute("transform"), before);
+  await fitGraph();
   await p.getByTitle("Reset zoom", { exact: true }).click();
   assert.equal(await svg.getAttribute("viewBox"), original);
   await p.getByRole("button", { name: "Exit fullscreen" }).click();
@@ -118,6 +154,8 @@ async function dragAccount() {
     await node.evaluate((el) => getComputedStyle(el).outlineStyle),
     "none",
   );
+  await fitGraph();
+  await p.getByTitle("Reset zoom", { exact: true }).click();
   await p.getByTitle("Reset account positions").click();
   assert.equal(await node.getAttribute("transform"), origin);
   await p.getByTitle("Zoom in", { exact: true }).click();
@@ -164,6 +202,9 @@ await p.getByLabel("Reported transfer").selectOption("R01");
 await p.locator("nav a[href='#network']").click();
 await p.getByText("Account HUB", { exact: true }).waitFor();
 await shot(5);
+await fitGraph();
+await shot("fitTall");
+await p.getByTitle("Reset zoom", { exact: true }).click();
 await dragAccount();
 await p.getByLabel("Reported transfer").selectOption("MIX");
 await p.getByText("Account MIXED", { exact: true }).waitFor();
@@ -320,6 +361,8 @@ assert.ok(
   await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
 );
 await shot("ringsMobile");
+await fitGraph();
+await shot("fitMobile");
 await p.setViewportSize({ width: 1340, height: 890 });
 await p.getByLabel("Scan source").selectOption("case");
 await p.getByText("Trace R01").waitFor();

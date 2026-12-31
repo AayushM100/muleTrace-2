@@ -1,17 +1,22 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
-type View = { x: number; y: number; zoom: number };
+type Size = { width: number; height: number };
+type View = { x: number; y: number; zoom: number; frame?: Size };
 const initial: View = { x: 0, y: 0, zoom: 1 };
 
 // View coordinates are in the original SVG's units. Keep a portion of the
 // diagram in reach even when the pointer leaves the panel during a drag.
 function bounded(view: View, width: number, height: number) {
-  const limit = (origin: number, size: number) =>
+  const limit = (origin: number, size: number, span: number) =>
     Math.max(
-      (-0.8 * size) / view.zoom,
-      Math.min(size - (0.2 * size) / view.zoom, origin),
+      (-0.8 * span) / view.zoom,
+      Math.min(size - (0.2 * span) / view.zoom, origin),
     );
-  return { ...view, x: limit(view.x, width), y: limit(view.y, height) };
+  return {
+    ...view,
+    x: limit(view.x, width, view.frame?.width ?? width),
+    y: limit(view.y, height, view.frame?.height ?? height),
+  };
 }
 
 export function useGraphViewport(width: number, height: number) {
@@ -63,21 +68,49 @@ export function useGraphViewport(width: number, height: number) {
     }
   }
 
+  // Measure in graph coordinates, independent of the current pan and zoom.
+  // The SVG's default centered aspect fit also handles fullscreen and resize.
+  const frameWidth = view.frame?.width ?? width;
+  const frameHeight = view.frame?.height ?? height;
+  function fit() {
+    const bounds = canvas.current!.getBBox();
+    if (!bounds.width || !bounds.height) return;
+    const padding = Math.max(12, Math.min(bounds.width, bounds.height) * 0.035);
+    setView({
+      x: bounds.x - padding,
+      y: bounds.y - padding,
+      zoom: 1,
+      frame: {
+        width: bounds.width + padding * 2,
+        height: bounds.height + padding * 2,
+      },
+    });
+  }
+
+  useLayoutEffect(() => {
+    if (!view.frame || expanded || fallback) return;
+    // A tall panel can fit its graph but still extend below the browser window.
+    const panel = viewport.current!;
+    const graph = panel.parentElement!;
+    const target = graph.clientHeight <= window.innerHeight ? graph : panel;
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [view.frame, expanded, fallback]);
+
   // Measure the unzoomed canvas independently of scroll and letterboxing.
   // A fixed SVG frame prevents wheel input from moving the page layout.
   function zoomBy(amount: number, point?: { x: number; y: number }) {
     const rect = canvas.current!.getBoundingClientRect(),
       panel = viewport.current!.getBoundingClientRect();
-    const scale = Math.min(rect.width / width, rect.height / height);
+    const scale = Math.min(rect.width / frameWidth, rect.height / frameHeight);
     if (!scale) return;
     const ax =
-      width / 2 +
+      frameWidth / 2 +
       ((point?.x ?? panel.left + panel.width / 2) -
         rect.left -
         rect.width / 2) /
         scale;
     const ay =
-      height / 2 +
+      frameHeight / 2 +
       ((point?.y ?? panel.top + panel.height / 2) -
         rect.top -
         rect.height / 2) /
@@ -86,7 +119,7 @@ export function useGraphViewport(width: number, height: number) {
       const zoom = Math.min(3, Math.max(0.5, prev.zoom + amount));
       const shift = 1 / prev.zoom - 1 / zoom;
       return bounded(
-        { x: prev.x + ax * shift, y: prev.y + ay * shift, zoom },
+        { ...prev, x: prev.x + ax * shift, y: prev.y + ay * shift, zoom },
         width,
         height,
       );
@@ -108,7 +141,7 @@ export function useGraphViewport(width: number, height: number) {
     }
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
-  }, [width, height]);
+  }, [width, height, frameWidth, frameHeight]);
   function start(e: PointerEvent<HTMLDivElement>) {
     if (
       e.button !== 0 ||
@@ -160,9 +193,15 @@ export function useGraphViewport(width: number, height: number) {
     fullscreen: expanded || fallback,
     toggle,
     zoomBy,
+    fit,
     reset: () => setView({ ...initial }),
     view,
-    viewBox: [view.x, view.y, width / view.zoom, height / view.zoom].join(" "),
+    viewBox: [
+      view.x,
+      view.y,
+      frameWidth / view.zoom,
+      frameHeight / view.zoom,
+    ].join(" "),
     background: {
       onPointerDown: start,
       onPointerMove: move,

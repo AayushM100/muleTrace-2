@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import httpx
@@ -118,6 +119,16 @@ class Investigation(unittest.TestCase):
 
 
 class API(unittest.IsolatedAsyncioTestCase):
+    async def test_deployed_revision(self):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as c:
+            for value in ("", "unexpected", "abcdef0123456789" * 2 + "12345678"):
+                with patch.dict("os.environ", VERCEL_GIT_COMMIT_SHA=value):
+                    result = (await c.get("/api/health")).json()
+                expected = {"status": "ok"}
+                if len(value) == 40:
+                    expected["revision"] = value[:12]
+                self.assertEqual(result, expected)
+
     async def test_api(self):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as c:
             self.assertEqual((await c.get("/api/health")).status_code, 200)

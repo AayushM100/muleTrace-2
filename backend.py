@@ -1,4 +1,6 @@
 import csv
+import os
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -31,6 +33,9 @@ async def storage_failure(request, exc):
 
 @app.get("/api/health")
 def health():
+    revision = os.getenv("VERCEL_GIT_COMMIT_SHA", "")
+    if re.fullmatch(r"[0-9a-f]{40}", revision):
+        return {"status": "ok", "revision": revision[:12]}
     return {"status": "ok"}
 
 

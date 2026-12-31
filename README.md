@@ -8,7 +8,9 @@ FZ-2 investigation prototype built with React and strict TypeScript, FastAPI and
 
 Vercel serves the Vite build from `dist` and routes `/api/*` to the FastAPI function in [api/index.py](api/index.py). The function runs in Singapore near the Neon database. Keep the production `DATABASE_URL` secret and supply the public `VITE_NEON_AUTH_URL` at build time and runtime. The production login is a dedicated role with membership in `muletrace_investigator`. Use separate administrative credentials for migrations.
 
-Deploy from the repository root with `vercel deploy --prod --scope aayush-9dc4 --project muletrace-india`. The stable HTTPS origin is trusted in Neon Auth. If the hostname changes, add the exact new origin in Neon before testing sign-in. Preview deployments need their own environment configuration.
+Vercel's GitHub integration builds pushes to `AayushM100/muleTrace-2` on `main` and promotes successful deployments to production. Check [deployment status](https://vercel.com/aayush-9dc4/muletrace-india/deployments) and compare the `revision` in [the live health response](https://muletrace-india-one.vercel.app/api/health) with `git rev-parse --short=12 origin/main` after fetching. The revision is omitted when Git metadata is unavailable.
+
+The stable HTTPS origin is trusted in Neon Auth. If the hostname changes, add the exact new origin in Neon before testing sign-in. Preview deployments need their own environment configuration.
 
 ## Run the integrated app
 

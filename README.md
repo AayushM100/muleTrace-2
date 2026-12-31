@@ -15,6 +15,20 @@ npm start
 
 Open [MuleTrace](http://127.0.0.1:8012). FastAPI serves both the build and API. During frontend development keep the API running and use `npm run dev` in another terminal for Vite with API proxying.
 
+## Investigator access
+
+Guests can explore synthetic data, replay a trail and export the current local analysis. Sign in to save an investigation, open the Cases tab or retrieve any saved report. Select **Sign in → Create account** for an email and password account. Use the profile initial to sign out. Sign-out clears the local workspace, including unsaved edits.
+
+Enable Managed Better Auth with email and password on the same Neon branch as the database. Allow localhost for local testing. For deployment configure the exact trusted application origin. Before building, put the public Auth base URL from Neon in the ignored `.env.local` alongside the private PostgreSQL connection. Rebuild and restart after changing branches.
+
+```dotenv
+VITE_NEON_AUTH_URL=https://YOUR-NEON-AUTH-HOST/neondb/auth
+```
+
+The [React SDK](https://neon.com/docs/auth/quick-start/react) obtains a bearer token for each archive request. FastAPI verifies the [Neon JWT](https://neon.com/docs/auth/guides/plugins/jwt) against the configured signing keys, checks issuer, audience and lifetime, then uses the signed subject as the investigator ID. Previously issued JWTs remain valid until expiry. Registration is self-service. Treat this as a synthetic prototype, without investigator vetting.
+
+Apply `python storage.py` during setup or upgrade with a migration role able to create roles. [ownership.sql](ownership.sql) adds the owner column and policies. Each archive transaction switches to a restricted non-login role with a transaction-local investigator ID. Database administrators retain privileged access. Legacy cases have no owner and remain hidden until a trusted administrator verifies and assigns ownership. Never assign them to the first person who signs in.
+
 ## PostgreSQL and Neon
 
 The demo and analysis run without a database. For persistence, configure a dedicated Neon Postgres database or local PostgreSQL. Use the project's **Connect** dialog to copy its PostgreSQL connection URI into the server environment as `DATABASE_URL` or into the ignored `.env.local` file in this directory. The environment variable takes precedence.
@@ -27,7 +41,7 @@ Run `python storage.py` once before saving cases. It creates the four tables in 
 
 Choose **Save case** to persist a source file and its selected transaction, attribution, scores, account relationships, transaction amounts, notes and report. **Cases** supports searching, reopening and downloading earlier reports. **Save revision** atomically updates the current account and transaction rows and appends an immutable report snapshot through the API. A conflicting version returns HTTP 409. Reopen the latest version or save a copy. Opening a case reanalyzes its original data with the installed engine. Previously saved report text stays unchanged.
 
-The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, and GET at `/api/cases/{id}/reports/{revision}`. Send name, raw file text, seed, policy and notes as JSON. Include the last saved revision for PUT. All clients of this local prototype share one archive and there is no login. Keep the service on loopback and use only synthetic data.
+The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, and GET at `/api/cases/{id}/reports/{revision}`. Send name, raw file text, seed, policy and notes as JSON. Include the last saved revision for PUT. All these routes require a bearer token. Missing or invalid credentials return 401. Other investigators’ case IDs and reports return 404. Keep the service on loopback and use only synthetic data.
 
 ## Demo walkthrough
 
@@ -80,4 +94,4 @@ Recovery operates independently of review scores. The engine tracks integer pais
 - `npm test` runs Python API and engine tests plus JavaScript replay tests.
 - `npm run test:browser` builds the app and starts a temporary local server for Playwright with installed Edge. It tests the demo, control accounts, ring, mixed funds, uploads, validation, replay, report export and mobile navigation.
 
-Set `TEST_DATABASE_URL` to a dedicated test database before running both test commands to include real PostgreSQL integration and archive browser checks. Tests apply the schema and clean up their own generated records. Without this setting the database-dependent checks are skipped.
+Set `TEST_DATABASE_URL` to a dedicated empty test database for real PostgreSQL checks. The API tests use isolated signing keys. For the authenticated Edge suite also set `TEST_EMAIL1`, `TEST_PASSWORD1`, `TEST_EMAIL2` and `TEST_PASSWORD2` in the process environment for two distinct synthetic Neon Auth users. The suite signs in through the UI and checks case and report isolation. Tests apply the schema and remove generated case records. Without the settings the corresponding integration tests are skipped.

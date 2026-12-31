@@ -11,14 +11,15 @@ import psycopg
 
 import storage
 from api import app
+from test_identity import AuthTest, authorization
 
 RAW = Path("synthetic.json").read_text(encoding="utf8")
 DRAFT = dict(name="Review · ₹", raw=RAW, seed="TX001", policy="disputed", notes="पहला")
 
 
-class Offline(unittest.IsolatedAsyncioTestCase):
+class Offline(AuthTest):
     async def test_storage_offline(self):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test", headers=authorization(self.owner)) as c:
             with patch.object(storage, "URL", None):
                 self.assertEqual((await c.get("/api/cases")).status_code, 503)
                 self.assertEqual((await c.post("/api/analyze", content=RAW)).status_code, 200)
@@ -29,7 +30,7 @@ class Offline(unittest.IsolatedAsyncioTestCase):
 
 
 @unittest.skipUnless(os.getenv("TEST_DATABASE_URL"), "Set TEST_DATABASE_URL for real PostgreSQL tests")
-class Persistence(unittest.IsolatedAsyncioTestCase):
+class Persistence(AuthTest):
     @classmethod
     def setUpClass(cls):
         cls.patch = patch.object(storage, "URL", os.environ["TEST_DATABASE_URL"])
@@ -39,7 +40,7 @@ class Persistence(unittest.IsolatedAsyncioTestCase):
         storage.migrate()
 
     async def asyncSetUp(self):
-        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test", headers=authorization(self.owner))
         self.addAsyncCleanup(self.client.aclose)
         response = await self.client.post("/api/cases", json=DRAFT)
         self.assertEqual(response.status_code, 201, response.text)
@@ -96,3 +97,26 @@ class Persistence(unittest.IsolatedAsyncioTestCase):
         case = (await self.client.get(self.path)).json()
         self.assertEqual((case["revision"], case["seed"]), (1, "TX001"))
         await self.test_rows_and_restore()
+
+    async def test_two_investigators(self):
+        other = uuid4()
+        headers = authorization(other)
+        self.assertEqual((await self.client.get("/api/cases", headers=headers)).json(), [])
+        for path in (self.path, self.path + "/reports/1"):
+            self.assertEqual((await self.client.get(path, headers=headers)).status_code, 404)
+        r = await self.client.put(self.path, headers=headers, json=dict(DRAFT, revision=1))
+        self.assertEqual(r.status_code, 404)
+        r = await self.client.post("/api/cases", headers=headers, json=dict(DRAFT, owner_id=str(self.owner)))
+        self.assertEqual(r.status_code, 422)
+        self.assertEqual((await self.client.get(self.path)).json()["revision"], 1)
+        with storage.scoped(other) as db:
+            for table in ["cases", "reports", "accounts", "transactions"]:
+                self.assertEqual(db.execute(f"SELECT count(*) AS n FROM muletrace.{table}").fetchone()["n"], 0)
+        with storage.scoped(self.owner) as db:
+            self.assertEqual(db.execute("SELECT count(*) AS n FROM muletrace.reports").fetchone()["n"], 1)
+
+    async def test_legacy_case_remains_private(self):
+        with storage.connect() as db:
+            db.execute("UPDATE muletrace.cases SET owner_id=NULL WHERE id=%s", (self.id,))
+        self.assertEqual((await self.client.get(self.path)).status_code, 404)
+        self.assertEqual((await self.client.get(self.path+"/reports/1")).status_code, 404)

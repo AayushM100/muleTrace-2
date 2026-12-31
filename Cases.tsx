@@ -1,3 +1,4 @@
+import { archiveFetch } from "./Auth";
 import { useEffect, useRef, useState } from "react";
 import { Archive, ArrowUpRight, Download, Save, X } from "lucide-react";
 import { money, type Policy } from "./case";
@@ -24,7 +25,10 @@ type Summary = Saved & {
 type Report = { body: string; created_at: string };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch("/api/cases" + path, { cache: "no-store", ...init });
+  const res = await archiveFetch("/api/cases" + path, {
+    cache: "no-store",
+    ...init,
+  });
   if (!res.headers.get("content-type")?.includes("application/json"))
     throw Error("Case storage is unavailable.");
   const data = await res.json();

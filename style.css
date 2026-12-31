@@ -769,3 +769,97 @@ button:disabled {
     padding: 10px;
   }
 }
+
+header .new {
+  margin-left: auto;
+}
+.signin,
+.profile > button {
+  color: #a7ede0;
+  border-radius: 40px;
+}
+header .signin,
+.profile {
+  margin-left: 10px;
+}
+.profile {
+  position: relative;
+}
+.profile > button {
+  width: 40px;
+  height: 40px;
+  background: #183d3d;
+}
+.profile .panel {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  width: 265px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+  background: #121f24;
+}
+dialog.auth {
+  margin: auto;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 450;
+}
+.auth .heading {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.auth h2 {
+  margin: 0;
+}
+.auth .heading button {
+  padding: 8px;
+}
+.auth .primary {
+  margin-right: 10px;
+}
+@media (min-width: 1001px) and (max-width: 1320px) {
+  nav {
+    gap: 14px;
+    font-size: 13px;
+    left: 48%;
+  }
+  header {
+    padding: 0 2%;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .new,
+  header .signin {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 620px) {
+  header .signin,
+  .new {
+    padding: 7px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  header .signin svg {
+    display: none;
+  }
+  header .signin,
+  .profile,
+  .menu {
+    margin-left: 5px;
+  }
+  .profile > button {
+    height: 32px;
+    width: 32px;
+    padding: 5px;
+  }
+  .auth button {
+    padding: 10px;
+  }
+  .auth {
+    padding: 20px;
+  }
+}

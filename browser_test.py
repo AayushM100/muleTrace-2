@@ -9,11 +9,14 @@ import threading
 import uvicorn
 
 test_url = os.getenv("TEST_DATABASE_URL")
-if test_url:
+if test_url and all(os.getenv(k + n) for k in ("TEST_EMAIL", "TEST_PASSWORD") for n in ("1", "2")):
     os.environ["DATABASE_URL"] = test_url
     os.environ["MULETRACE_TEST_NAME"] = "Browser test " + uuid4().hex[:16]
     import storage
     storage.migrate()
+else:
+    test_url = None
+    print("Skipping authenticated browser tests. Configure both test logins and TEST_DATABASE_URL.")
 
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))

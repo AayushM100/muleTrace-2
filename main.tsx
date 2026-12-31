@@ -1,3 +1,4 @@
+import { SignIn, Profile, useInvestigator } from "./Auth";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -515,6 +516,16 @@ function UploadCase({ load }: { load: (text: string) => void }) {
   );
 }
 function App() {
+  const { user, pending } = useInvestigator();
+  const [lastUser, setLastUser] = useState<string | null>(null);
+  useEffect(() => {
+    if (pending) return;
+    if (lastUser && lastUser !== user?.id) {
+      window.location.reload();
+      return;
+    }
+    if (user) setLastUser(user.id);
+  }, [user?.id, pending, lastUser]);
   const [page, setPage] = useState(location.hash.slice(1)),
     [menu, toggle] = useState(false),
     [raw, setRaw] = useState(demo),
@@ -649,6 +660,7 @@ function App() {
       "MuleTrace-report.txt",
     );
   }
+  if (lastUser && lastUser !== user?.id) return null;
   return (
     <div className={home ? "landing" : "app"}>
       <header>
@@ -672,6 +684,7 @@ function App() {
           <Plus size={16} />
           New case
         </button>
+        {user ? <Profile email={user.email} /> : !pending && <SignIn />}
         <button
           className="menu"
           aria-label="Menu"
@@ -695,10 +708,28 @@ function App() {
       ) : (
         <main className="content">
           {page === "cases" ? (
-            <Cases
-              download={save}
-              restore={(s) => load(s.raw, "dashboard", s.seed, s)}
-            />
+            user ? (
+              <Cases
+                download={save}
+                restore={(s) => load(s.raw, "dashboard", s.seed, s)}
+              />
+            ) : (
+              <section className="panel upload">
+                <ShieldCheck size={32} />
+                <h2>Your cases</h2>
+                {pending ? (
+                  <p>Checking session…</p>
+                ) : (
+                  <>
+                    <p>
+                      Sign in to reopen investigations and view your saved
+                      reports.
+                    </p>
+                    <SignIn label="Sign in to view cases" />
+                  </>
+                )}
+              </section>
+            )
           ) : page === "upload" ? (
             <UploadCase load={load} />
           ) : !data || !full ? (
@@ -748,14 +779,18 @@ function App() {
                     {data.scores.filter((a) => a.score >= 30).length} for review
                   </button>
                 )}
-                <SaveCase
-                  draft={{ raw, seed: data.seed, notes, policy }}
-                  current={saved}
-                  onSave={(s) => {
-                    setSaved(s);
-                    setDirty(false);
-                  }}
-                />
+                {user ? (
+                  <SaveCase
+                    draft={{ raw, seed: data.seed, notes, policy }}
+                    current={saved}
+                    onSave={(s) => {
+                      setSaved(s);
+                      setDirty(false);
+                    }}
+                  />
+                ) : (
+                  !pending && <SignIn label="Sign in to save" />
+                )}
               </div>
               {page === "signals" ? (
                 <Signals

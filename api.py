@@ -16,6 +16,14 @@ app = FastAPI(title="MuleTrace India · Synthetic investigations")
 app.include_router(router)
 
 
+@app.middleware("http")
+async def private_archive(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/cases"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @app.exception_handler(psycopg.Error)
 async def storage_failure(request, exc):
     return JSONResponse(status_code=503, content={"detail": "Case storage unavailable. Check the database connection and migration."})

@@ -2,6 +2,7 @@
 import csv
 import os
 import socket
+from contextlib import contextmanager
 from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
@@ -11,11 +12,12 @@ from uuid import UUID, uuid4
 import certifi
 import psycopg
 from dotenv import dotenv_values
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, field_validator
 
+from identity import investigator
 from engine import analyze
 from ingest import read_graph
 
@@ -24,10 +26,12 @@ URL = os.getenv("DATABASE_URL") or dotenv_values(ROOT / ".env.local").get("DATAB
 router = APIRouter(prefix="/api/cases")
 
 
-def connect():
+def connect(*, migration=False):
     if not URL:
         raise HTTPException(503, "Case storage needs a PostgreSQL connection.")
     options = psycopg.conninfo.conninfo_to_dict(URL)
+    if migration and options.get("host","").endswith(".neon.tech"):
+        options["host"] = options["host"].replace("-pooler.", ".")
     if options.get("host") not in {"localhost", "127.0.0.1", "::1"}:
         options["sslmode"] = "verify-full"
         options.setdefault("sslrootcert", certifi.where())
@@ -43,13 +47,23 @@ def connect():
     return psycopg.connect(**options)
 
 
-def migrate():
+@contextmanager
+def scoped(owner):
     with connect() as db:
+        db.execute("SET LOCAL ROLE muletrace_investigator")
+        db.execute("SELECT set_config('muletrace.owner', %s, true)", (str(owner),))
+        yield db
+
+
+def migrate():
+    with connect(migration=True) as db:
         db.execute("SELECT pg_advisory_xact_lock(628345012)")
         db.execute((ROOT / "schema.sql").read_text(encoding="utf8"))
+        db.execute((ROOT / "ownership.sql").read_text(encoding="utf8"))
 
 
 class Draft(BaseModel):
+    model_config = {"extra": "forbid"}
     name: str = Field(min_length=1, max_length=120)
     raw: str = Field(min_length=1, max_length=1_000_000)
     seed: str = Field(min_length=1, max_length=80)
@@ -98,32 +112,34 @@ def render_report(case_id, draft, result):
     return "\n".join(lines)
 
 
-def persist(db, case_id, draft, result, graph):
+def persist(db, case_id, draft, result, graph, owner):
     trace = result[draft.policy]
     params = (draft.name.strip(), draft.seed, draft.policy, draft.notes, trace["left"], case_id)
     if draft.revision:
         row = db.execute("""
             UPDATE muletrace.cases SET name=%s,seed=%s,policy=%s,notes=%s,remaining=%s,
             updated_at=now(),revision=revision+1
-            WHERE id=%s AND revision=%s AND source_text=%s RETURNING id,name,revision
-        """, (*params, draft.revision, draft.raw)).fetchone()
+            WHERE id=%s AND revision=%s AND source_text=%s AND owner_id=%s RETURNING id,name,revision
+        """, (*params, draft.revision, draft.raw, owner)).fetchone()
         if not row:
+            if not db.execute("SELECT 1 FROM muletrace.cases WHERE id=%s AND owner_id=%s", (case_id, owner)).fetchone():
+                raise HTTPException(404, "Case not found.")
             raise HTTPException(409, "Case changed. Reopen it or save a new copy.")
         db.execute("DELETE FROM muletrace.transactions WHERE case_id=%s", (case_id,))
         db.execute("DELETE FROM muletrace.accounts WHERE case_id=%s", (case_id,))
     else:
         row = db.execute("""
-            INSERT INTO muletrace.cases(name,seed,policy,notes,remaining,id,source_text,revision)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,1) RETURNING id,name,revision
-        """, (*params, draft.raw)).fetchone()
+            INSERT INTO muletrace.cases(name,seed,policy,notes,remaining,id,source_text,revision,owner_id)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,1,%s) RETURNING id,name,revision
+        """, (*params, draft.raw, owner)).fetchone()
 
     events, openings, devices, refs, _ = graph
     by_device, by_ref = defaultdict(list), defaultdict(list)
     for device, owners in devices.items():
-        for owner in owners:
-            by_device[owner].append(device)
-    for ref, owner in refs.items():
-        by_ref[owner].append(ref)
+        for account in owners:
+            by_device[account].append(device)
+    for ref, account in refs.items():
+        by_ref[account].append(ref)
     disputed = {e["id"]: e["v"] for e in trace["events"]}
     with db.cursor() as cur:
         cur.executemany("""
@@ -144,16 +160,16 @@ def persist(db, case_id, draft, result, graph):
 
 
 @router.post("", status_code=201)
-def create_case(draft: Draft):
-    return save_case(draft, None)
+def create_case(draft: Draft, owner: UUID = Depends(investigator)):
+    return save_case(draft, None, owner)
 
 
 @router.put("/{case_id}")
-def update_case(case_id: UUID, draft: Draft):
-    return save_case(draft, case_id)
+def update_case(case_id: UUID, draft: Draft, owner: UUID = Depends(investigator)):
+    return save_case(draft, case_id, owner)
 
 
-def save_case(draft: Draft, case_id: UUID | None):
+def save_case(draft: Draft, case_id: UUID | None, owner: UUID):
     if bool(case_id) != bool(draft.revision) or not draft.name.strip():
         raise HTTPException(422, "Check case name and revision.")
     if len(draft.raw.encode()) > 1_000_000:
@@ -163,39 +179,40 @@ def save_case(draft: Draft, case_id: UUID | None):
         result = analyze(draft.raw, draft.seed)
     except (ValueError, KeyError, TypeError, RecursionError, csv.Error) as exc:
         raise HTTPException(422, "Invalid case data or reported transfer.") from exc
-    with connect() as db:
-        return persist(db, case_id or uuid4(), draft, result, graph)
+    with scoped(owner) as db:
+        return persist(db, case_id or uuid4(), draft, result, graph, owner)
 
 
 @router.get("")
-def list_cases():
-    with connect() as db:
+def list_cases(owner: UUID = Depends(investigator)):
+    with scoped(owner) as db:
         return db.execute("""
             SELECT id,name,seed,policy,remaining,revision,updated_at,
             (SELECT count(*) FROM muletrace.accounts WHERE case_id=c.id) AS accounts,
             (SELECT count(*) FROM muletrace.transactions WHERE case_id=c.id) AS transfers
-            FROM muletrace.cases c ORDER BY updated_at DESC
-        """).fetchall()
+            FROM muletrace.cases c WHERE c.owner_id=%s ORDER BY updated_at DESC
+        """, (owner,)).fetchall()
 
 
 @router.get("/{case_id}")
-def get_case(case_id: UUID):
-    with connect() as db:
+def get_case(case_id: UUID, owner: UUID = Depends(investigator)):
+    with scoped(owner) as db:
         row = db.execute("""
             SELECT id,name,seed,policy,notes,revision,source_text AS raw
-            FROM muletrace.cases WHERE id=%s
-        """, (case_id,)).fetchone()
+            FROM muletrace.cases WHERE id=%s AND owner_id=%s
+        """, (case_id,owner)).fetchone()
     if not row:
         raise HTTPException(404, "Case not found.")
     return row
 
 
 @router.get("/{case_id}/reports/{revision}")
-def get_report(case_id: UUID, revision: int):
-    with connect() as db:
+def get_report(case_id: UUID, revision: int, owner: UUID = Depends(investigator)):
+    with scoped(owner) as db:
         row = db.execute("""
-            SELECT body,created_at FROM muletrace.reports WHERE case_id=%s AND revision=%s
-        """, (case_id, revision)).fetchone()
+            SELECT r.body,r.created_at FROM muletrace.reports r JOIN muletrace.cases c ON r.case_id=c.id
+            WHERE r.case_id=%s AND r.revision=%s AND c.owner_id=%s
+        """, (case_id, revision, owner)).fetchone()
     if not row:
         raise HTTPException(404, "Report not found.")
     return row

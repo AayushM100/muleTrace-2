@@ -2,6 +2,7 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource/instrument-serif": "^6.0.1",
+    "@neon/auth": "^0.10.1",
     "lucide-react": "^1.98.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

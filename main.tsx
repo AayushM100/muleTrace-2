@@ -1,7 +1,10 @@
+import { useGraphViewport } from "./graphViewport";
 import { SignIn, Profile, useInvestigator } from "./Auth";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Maximize,
+  Minimize,
   Fingerprint,
   ArrowUpRight,
   ArrowRight,
@@ -96,20 +99,21 @@ function Home({ start }: { start: () => void }) {
   );
 }
 function Graph({
+  children,
   full,
   state,
   selected,
   choose,
 }: {
+  children?: React.ReactNode;
   full: Frame;
   state: Frame;
   selected: string;
   choose: Choose;
 }) {
-  const [zoom, set] = useState(1);
   type Point = { x: number; y: number };
   const [moved, place] = useState(new Map<string, Point>());
-  const viewport = useRef<HTMLDivElement>(null);
+
   const drag = useRef<{
     pointer: number;
     id: string;
@@ -134,6 +138,18 @@ function Graph({
     : levels.some((l) => l.length > 1)
       ? 610
       : 450;
+  const {
+    viewport,
+    shell,
+    canvas,
+    view,
+    viewBox,
+    background,
+    zoomBy,
+    reset,
+    toggle,
+    fullscreen,
+  } = useGraphViewport(w, h);
   levels.forEach((l, i) =>
     l.forEach((a, j) => {
       const x = 88 + (i * (w - 176)) / Math.max(1, levels.length - 1);
@@ -163,14 +179,23 @@ function Graph({
   useLayoutEffect(() => {
     const el = viewport.current,
       point = pos.get(selected);
-    if (!el || !point || drag.current || zoom !== 1) return;
+    if (
+      !el ||
+      !point ||
+      drag.current ||
+      fullscreen ||
+      view.zoom !== 1 ||
+      view.x ||
+      view.y
+    )
+      return;
     const x = (point.x / w) * el.scrollWidth,
       y = (point.y / h) * el.scrollHeight;
     if (x < el.scrollLeft + 64 || x > el.scrollLeft + el.clientWidth - 64)
       el.scrollLeft = x - el.clientWidth / 2;
     if (y < el.scrollTop + 42 || y > el.scrollTop + el.clientHeight - 42)
       el.scrollTop = y - el.clientHeight / 2;
-  }, [selected, zoom]);
+  }, [selected, view, fullscreen]);
   function pointer(e: React.PointerEvent<SVGGElement>) {
     const matrix = e.currentTarget.ownerSVGElement!.getScreenCTM()!.inverse();
     return new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix);
@@ -204,33 +229,38 @@ function Graph({
     // Constrain both the marker and its caption to the visible, zoomed viewport.
     const el = viewport.current!,
       svg = e.currentTarget.ownerSVGElement!;
-    const scale = svg.getScreenCTM()!.a;
+    const matrix = svg.getScreenCTM()!,
+      rect = el.getBoundingClientRect();
+    // Map the visible panel back to graph units after a pan or zoom.
     function clamp(
       value: number,
       start: number,
       extent: number,
       offset: number,
       size: number,
+      limit: number,
     ) {
-      const low = start / scale - offset + 8,
-        high = (start + extent) / scale - offset - size - 8;
+      const low = Math.max(0, start) - offset + 8;
+      const high = Math.min(limit, start + extent) - offset - size - 8;
       return high < low
         ? (low + high) / 2
         : Math.max(low, Math.min(high, value));
     }
     const x = clamp(
       p.x - d.offset.x,
-      el.scrollLeft,
-      Math.min(svg.clientWidth, el.clientWidth),
+      (rect.left - matrix.e) / matrix.a,
+      el.clientWidth / matrix.a,
       box.x,
       box.width,
+      w,
     );
     const y = clamp(
       p.y - d.offset.y,
-      el.scrollTop,
-      Math.min(svg.clientHeight, el.clientHeight),
+      (rect.top - matrix.f) / matrix.d,
+      el.clientHeight / matrix.d,
       box.y,
       box.height,
+      h,
     );
     place((prev) => new Map(prev).set(d.id, { x, y }));
   }
@@ -238,201 +268,222 @@ function Graph({
     if (drag.current?.pointer === e.pointerId) drag.current = null;
   }
   return (
-    <div className="graph">
-      <div className="controls">
-        {(
-          [
-            ["Zoom out", Minus, Math.max(0.5, zoom - 0.2)],
-            ["Reset zoom", RotateCcw, 1],
-            ["Zoom in", Plus, Math.min(3, zoom + 0.2)],
-          ] as const
-        ).map(([title, Icon, z]) => (
-          <button key={title} title={title} onClick={() => set(z)}>
-            <Icon size={17} />
+    <div
+      ref={shell}
+      className={fullscreen ? "graphShell expanded" : "graphShell"}
+    >
+      <div className="graph">
+        <div className="controls">
+          {(
+            [
+              ["Zoom out", Minus, -0.2],
+              ["Reset zoom", RotateCcw, 0],
+              ["Zoom in", Plus, 0.2],
+            ] as const
+          ).map(([title, Icon, z]) => (
+            <button
+              key={title}
+              title={title}
+              onClick={() => (z ? zoomBy(z) : reset())}
+            >
+              <Icon size={17} />
+            </button>
+          ))}
+          <button
+            title="Reset account positions"
+            aria-label="Reset account positions"
+            onClick={() => place(new Map())}
+          >
+            <Move size={17} />
           </button>
-        ))}
-        <button
-          title="Reset account positions"
-          aria-label="Reset account positions"
-          onClick={() => place(new Map())}
+          <button
+            title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            onClick={toggle}
+          >
+            {fullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
+          </button>
+        </div>
+        <div
+          className="scroll"
+          ref={viewport}
+          {...background}
+          style={!compact && !fullscreen ? { maxHeight: "none" } : undefined}
         >
-          <Move size={17} />
-        </button>
-      </div>
-      <div
-        className="scroll"
-        ref={viewport}
-        style={!compact && zoom <= 1 ? { maxHeight: "none" } : undefined}
-      >
-        <svg
-          width={zoom * 100 + "%"}
-          style={{
-            minWidth: w * (compact ? 0.78 : 0.74) * zoom,
-            display: "block",
-          }}
-          viewBox={`0 0 ${w} ${h}`}
-        >
-          <defs>
-            {["#c9aaff", "#70d7c7", "#edc67c"].map((color, i) => (
-              <radialGradient key={i} id={"orb" + i} cx=".32" cy=".22" r=".8">
-                <stop stopColor="white" />
-                <stop offset=".35" stopColor={color} />
-                <stop
-                  offset="1"
-                  stopColor={["#483e85", "#165359", "#775230"][i]}
-                />
-              </radialGradient>
-            ))}
-            <linearGradient id="edge">
-              <stop stopColor="#7ac9c5" />
-              <stop offset="1" stopColor="#f1d49c" />
-            </linearGradient>
-          </defs>
-          {full.events.map(({ a, b, id, v }, i) => {
-            const { x, y } = pos.get(a)!,
-              end = pos.get(b)!,
-              mid = (x + end.x) / 2;
-            const back = x > end.x;
-            const lane = compact ? 80 : 29;
-            // Shift lower-branch labels away from the central account caption.
-            const offset =
-              compact || back
-                ? 0
-                : y === h / 2 && end.y > y
-                  ? 13
-                  : end.y === h / 2 && y > end.y
-                    ? -13
-                    : 0;
-            const bend = Math.min(24, Math.abs(x - end.x) / 2);
-            const path = back
-              ? `M${x} ${y} V${lane + bend} Q${x} ${lane} ${x - bend} ${lane} H${end.x + bend} Q${end.x} ${lane} ${end.x} ${lane + bend} V${end.y}`
-              : `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
-            return (
-              <g key={id} opacity={i < state.events.length ? 1 : 0.15}>
-                <path
-                  d={path}
-                  stroke={x === end.x || y === end.y ? "#abd2c5" : "url(#edge)"}
-                  fill="none"
-                  strokeWidth="2"
-                />
-                <circle r="3" fill="#fff2cc">
-                  <animateMotion
-                    dur="2.8s"
-                    repeatCount="indefinite"
-                    path={path}
+          <svg
+            ref={canvas}
+            width="100%"
+            style={{
+              minWidth: fullscreen ? 0 : w * (compact ? 0.78 : 0.74),
+              display: "block",
+            }}
+            viewBox={viewBox}
+          >
+            <defs>
+              {["#c9aaff", "#70d7c7", "#edc67c"].map((color, i) => (
+                <radialGradient key={i} id={"orb" + i} cx=".32" cy=".22" r=".8">
+                  <stop stopColor="white" />
+                  <stop offset=".35" stopColor={color} />
+                  <stop
+                    offset="1"
+                    stopColor={["#483e85", "#165359", "#775230"][i]}
                   />
-                </circle>
-                <text
-                  x={mid + (x === end.x ? 38 : offset)}
-                  y={back ? lane - 8 : (y + end.y) / 2 - 8}
+                </radialGradient>
+              ))}
+              <linearGradient id="edge">
+                <stop stopColor="#7ac9c5" />
+                <stop offset="1" stopColor="#f1d49c" />
+              </linearGradient>
+            </defs>
+            {full.events.map(({ a, b, id, v }, i) => {
+              const { x, y } = pos.get(a)!,
+                end = pos.get(b)!,
+                mid = (x + end.x) / 2;
+              const back = x > end.x;
+              const lane = compact ? 80 : 29;
+              // Shift lower-branch labels away from the central account caption.
+              const offset =
+                compact || back
+                  ? 0
+                  : y === h / 2 && end.y > y
+                    ? 13
+                    : end.y === h / 2 && y > end.y
+                      ? -13
+                      : 0;
+              const bend = Math.min(24, Math.abs(x - end.x) / 2);
+              const path = back
+                ? `M${x} ${y} V${lane + bend} Q${x} ${lane} ${x - bend} ${lane} H${end.x + bend} Q${end.x} ${lane} ${end.x} ${lane + bend} V${end.y}`
+                : `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
+              return (
+                <g key={id} opacity={i < state.events.length ? 1 : 0.15}>
+                  <path
+                    d={path}
+                    stroke={
+                      x === end.x || y === end.y ? "#abd2c5" : "url(#edge)"
+                    }
+                    fill="none"
+                    strokeWidth="2"
+                  />
+                  <circle r="3" fill="#fff2cc">
+                    <animateMotion
+                      dur="2.8s"
+                      repeatCount="indefinite"
+                      path={path}
+                    />
+                  </circle>
+                  <text
+                    x={mid + (x === end.x ? 38 : offset)}
+                    y={back ? lane - 8 : (y + end.y) / 2 - 8}
+                  >
+                    {money(v)}
+                  </text>
+                </g>
+              );
+            })}
+            {[...full.accounts.values()].map(({ id, role }, i) => {
+              const { x, y } = pos.get(id)!,
+                on = id === selected;
+              return (
+                <g
+                  key={id}
+                  className="node"
+                  aria-pressed={on}
+                  onPointerDown={(e) => begin(e, id)}
+                  onPointerMove={move}
+                  onPointerUp={finish}
+                  onPointerCancel={finish}
+                  onLostPointerCapture={finish}
+                  transform={`translate(${x} ${y})`}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={label(id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      choose(id);
+                    }
+                  }}
+                  onClick={(e) => {
+                    if (!suppressClick.current || e.detail === 0) choose(id);
+                    suppressClick.current = false;
+                  }}
+                  opacity={state.accounts.has(id) ? 1 : 0.4}
                 >
-                  {money(v)}
-                </text>
-              </g>
-            );
-          })}
-          {[...full.accounts.values()].map(({ id, role }, i) => {
-            const { x, y } = pos.get(id)!,
-              on = id === selected;
-            return (
-              <g
-                key={id}
-                className="node"
-                aria-pressed={on}
-                onPointerDown={(e) => begin(e, id)}
-                onPointerMove={move}
-                onPointerUp={finish}
-                onPointerCancel={finish}
-                onLostPointerCapture={finish}
-                transform={`translate(${x} ${y})`}
-                tabIndex={0}
-                role="button"
-                aria-label={label(id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    choose(id);
-                  }
-                }}
-                onClick={(e) => {
-                  if (!suppressClick.current || e.detail === 0) choose(id);
-                  suppressClick.current = false;
-                }}
-                opacity={state.accounts.has(id) ? 1 : 0.4}
-              >
-                {compact ? (
-                  <>
-                    <rect
-                      x="-52"
-                      y="-21"
-                      width="104"
-                      height="42"
-                      rx="10"
-                      fill={on ? "#443c30" : "#0e1d23"}
-                      stroke={on ? "#ebd19d" : "#65aea6"}
-                    />
-                    <text className="balance" y="-2">
-                      {id.slice(0, 9)}
-                    </text>
-                    <text className="role" y="15">
-                      {state.accounts.has(id)
-                        ? money(state.accounts.get(id)!.left)
-                        : "—"}
-                    </text>
-                  </>
-                ) : (
-                  <>
-                    <circle
-                      r={i ? 37 : 52}
-                      stroke={on ? "#efd39c" : "#c4ffff55"}
-                      fill="#101922df"
-                      strokeDasharray={on ? "" : "2 4"}
-                      strokeWidth="2"
-                    />
-                    <circle
-                      r={i ? 25 : 34}
-                      fill={`url(#orb${i ? (on ? 2 : 1) : 0})`}
-                    />
-                    <text
-                      className="letter"
-                      y={id.length >= 5 ? 4 : 6}
-                      style={id.length >= 5 ? { fontSize: 13 } : undefined}
-                    >
-                      {id.slice(0, 5)}
-                    </text>
-                    <g
-                      transform={
-                        "translate(0 " +
-                        (above.has(id) ? -86 : i ? 78 : 92) +
-                        ")"
-                      }
-                    >
+                  {compact ? (
+                    <>
                       <rect
-                        x="-64"
-                        y="-23"
-                        width="128"
-                        height="57"
-                        rx="9"
-                        fill={on ? "#3b3d35" : "#0a1014"}
-                        stroke={on ? "#edd5a0" : "#405254"}
-                        strokeWidth={on ? 2 : 1}
+                        x="-52"
+                        y="-21"
+                        width="104"
+                        height="42"
+                        rx="10"
+                        fill={on ? "#443c30" : "#0e1d23"}
+                        stroke={on ? "#ebd19d" : "#65aea6"}
                       />
-                      <text className="balance" y="0">
+                      <text className="balance" y="-2">
+                        {id.slice(0, 9)}
+                      </text>
+                      <text className="role" y="15">
                         {state.accounts.has(id)
                           ? money(state.accounts.get(id)!.left)
                           : "—"}
                       </text>
-                      <text className="role" y="20">
-                        {role}
+                    </>
+                  ) : (
+                    <>
+                      <circle
+                        r={i ? 37 : 52}
+                        stroke={on ? "#efd39c" : "#c4ffff55"}
+                        fill="#101922df"
+                        strokeDasharray={on ? "" : "2 4"}
+                        strokeWidth="2"
+                      />
+                      <circle
+                        r={i ? 25 : 34}
+                        fill={`url(#orb${i ? (on ? 2 : 1) : 0})`}
+                      />
+                      <text
+                        className="letter"
+                        y={id.length >= 5 ? 4 : 6}
+                        style={id.length >= 5 ? { fontSize: 13 } : undefined}
+                      >
+                        {id.slice(0, 5)}
                       </text>
-                    </g>
-                  </>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+                      <g
+                        transform={
+                          "translate(0 " +
+                          (above.has(id) ? -86 : i ? 78 : 92) +
+                          ")"
+                        }
+                      >
+                        <rect
+                          x="-64"
+                          y="-23"
+                          width="128"
+                          height="57"
+                          rx="9"
+                          fill={on ? "#3b3d35" : "#0a1014"}
+                          stroke={on ? "#edd5a0" : "#405254"}
+                          strokeWidth={on ? 2 : 1}
+                        />
+                        <text className="balance" y="0">
+                          {state.accounts.has(id)
+                            ? money(state.accounts.get(id)!.left)
+                            : "—"}
+                        </text>
+                        <text className="role" y="20">
+                          {role}
+                        </text>
+                      </g>
+                    </>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
+      {children}
     </div>
   );
 }
@@ -574,37 +625,38 @@ function Explorer({
   return (
     <div className="workspace">
       <section>
-        <Graph {...{ full, state, selected, choose }} />
-        <div className="timeline">
-          <button
-            title={playing ? "Pause" : "Play"}
-            onClick={() => {
-              if (n === full.events.length) seek(1);
-              play(!playing);
-            }}
-          >
-            {playing ? <Pause /> : <Play />}
-          </button>
-          <div>
-            <span>
-              {last.t} IST · {last.a} → {last.b} · {money(last.v)}
-            </span>
-            <input
-              aria-label="Transfer"
-              type="range"
-              min={1}
-              max={full.events.length}
-              value={n}
-              onChange={(e) => {
-                play(false);
-                seek(+e.target.value);
+        <Graph {...{ full, state, selected, choose }}>
+          <div className="timeline">
+            <button
+              title={playing ? "Pause" : "Play"}
+              onClick={() => {
+                if (n === full.events.length) seek(1);
+                play(!playing);
               }}
-            />
+            >
+              {playing ? <Pause /> : <Play />}
+            </button>
+            <div>
+              <span>
+                {last.t} IST · {last.a} → {last.b} · {money(last.v)}
+              </span>
+              <input
+                aria-label="Transfer"
+                type="range"
+                min={1}
+                max={full.events.length}
+                value={n}
+                onChange={(e) => {
+                  play(false);
+                  seek(+e.target.value);
+                }}
+              />
+            </div>
+            <small>
+              {n} / {full.events.length}
+            </small>
           </div>
-          <small>
-            {n} / {full.events.length}
-          </small>
-        </div>
+        </Graph>
         {trail && <Ledger events={state.events} open={choose} />}
       </section>
       <Detail account={state.accounts.get(selected)} choose={choose} />

@@ -32,6 +32,70 @@ async function logout(page) {
   await page.getByText("Sign out", { exact: true }).click();
   await page.locator("header .signin").waitFor();
 }
+async function navigateGraph(name) {
+  const svg = p.locator(".graph .scroll > svg");
+  const original = await svg.getAttribute("viewBox");
+  const enter = p.getByRole("button", { name: "Enter fullscreen" });
+  await enter.click();
+  await p.locator(".graphShell.expanded").waitFor();
+  await p.waitForFunction(
+    () => document.querySelector(".graphShell").clientHeight >= innerHeight - 2,
+  );
+  if (name !== "rings") await p.locator(".expanded .timeline").waitFor();
+  await shot("full-" + name);
+  const node = svg.locator(".node").nth(1);
+  const before = await node.getAttribute("transform");
+  const box = await svg.boundingBox();
+  const x = box.x + box.width * 0.31,
+    y = box.y + box.height * 0.08;
+  const world = () =>
+    svg.evaluate(
+      (el, [x, y]) => {
+        const point = new DOMPoint(x, y).matrixTransform(
+          el.getScreenCTM().inverse(),
+        );
+        return [point.x, point.y];
+      },
+      [x, y],
+    );
+  const anchor = await world();
+  await p.mouse.move(x, y);
+  await p.mouse.wheel(0, -100);
+  await p.waitForFunction(
+    (start) =>
+      document.querySelector(".scroll > svg").getAttribute("viewBox") !== start,
+    original,
+  );
+  const zoomed = await world();
+  assert.ok(Math.hypot(anchor[0] - zoomed[0], anchor[1] - zoomed[1]) < 1);
+  const start = await node.boundingBox();
+  await p.mouse.down();
+  await p.mouse.move(x + 48, y + 36, { steps: 6 });
+  await p.mouse.up();
+  const end = await node.boundingBox();
+  assert.ok(
+    Math.abs(end.x - start.x - 48) < 2 && Math.abs(end.y - start.y - 36) < 2,
+  );
+  assert.equal(await node.getAttribute("transform"), before);
+  await p.getByTitle("Reset zoom", { exact: true }).click();
+  assert.equal(await svg.getAttribute("viewBox"), original);
+  await p.getByRole("button", { name: "Exit fullscreen" }).click();
+  await enter.waitFor();
+  await p.waitForFunction(() => !document.fullscreenElement);
+  await svg.scrollIntoViewIfNeeded();
+  const panel = await p.locator(".graph .scroll").boundingBox();
+  const pageY = await p.evaluate(() => scrollY);
+  await p.mouse.move(panel.x + panel.width * 0.2, panel.y + panel.height * 0.1);
+  await p.mouse.wheel(0, 100);
+  await p.waitForFunction(
+    (width) =>
+      document.querySelector(".scroll > svg").viewBox.baseVal.width > width,
+    Number(original.split(" ")[2]),
+  );
+  assert.equal(await p.evaluate(() => scrollY), pageY);
+  await p.getByTitle("Reset zoom", { exact: true }).click();
+  assert.equal(await svg.getAttribute("viewBox"), original);
+}
 async function dragAccount() {
   const node = p.locator(".node").nth(1);
   const target = node.locator("rect").first();
@@ -84,6 +148,7 @@ if (process.env.MULETRACE_TEST_NAME) await login(p, 1);
 await p.locator(".launch").click();
 await p.getByText("Account X", { exact: true }).waitFor();
 await shot(2);
+await navigateGraph("network");
 await dragAccount();
 await p.getByLabel("Reported transfer").click();
 await shot("picker");
@@ -237,6 +302,7 @@ await p
   .waitFor();
 await p.getByText("Money Trail", { exact: true }).click();
 await dragAccount();
+await navigateGraph("trail");
 await p.getByTitle("Play", { exact: true }).click();
 await p.getByText("2 / 9").waitFor();
 await p.locator(".brand").click();
@@ -263,6 +329,7 @@ await p.locator(".ringRow").last().click();
 await p.locator(".ringPreview svg[viewBox]").last().waitFor();
 await dragAccount();
 await shot("rings");
+await navigateGraph("rings");
 const trace = p.locator(".ringDetail button.primary");
 const tx = (await trace.innerText()).trim().split(" ")[1];
 await trace.click();

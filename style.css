@@ -1084,3 +1084,58 @@ option {
     outline: 2px solid Highlight;
   }
 }
+
+.graph .scroll {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.graph .scroll.panning {
+  cursor: grabbing;
+}
+.graphShell.expanded,
+.graphShell:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100dvh;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(
+    ellipse at 70% 38%,
+    #23383a 0%,
+    #0b1318 55%,
+    #06090e
+  );
+}
+.graphShell.expanded .graph {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+.graphShell.expanded .scroll {
+  max-height: none;
+  overflow: hidden;
+}
+.graphShell.expanded .scroll > svg {
+  height: 100%;
+}
+.graphShell.expanded .timeline {
+  margin: 10px auto 0;
+  width: min(100%, 1080px);
+}
+@media (max-width: 480px), (max-height: 480px) {
+  .graphShell.expanded {
+    padding: 6px;
+  }
+  .graphShell.expanded .timeline {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .graph .controls button {
+    padding: 10px;
+  }
+}

@@ -175,6 +175,26 @@ await p.locator(".launch").click();
 await p.locator(".menu").click();
 await p.locator("nav a").first().click();
 await p.getByText(/69,000/).waitFor();
+await p.locator(".menu").click();
+await p.locator("nav a[href='#rings']").click();
+await p.getByText("30,000", { exact: true }).waitFor();
+assert.equal(await p.locator(".ringRow").count(), 24);
+assert.ok(
+  await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+);
+await shot("ringsMobile");
+await p.setViewportSize({ width: 1340, height: 890 });
+await p.getByLabel("Scan source").selectOption("case");
+await p.getByText("Trace R01").waitFor();
+assert.equal(await p.locator(".ringRow").count(), 1);
+await p.getByLabel("Scan source").selectOption("population");
+await p.locator(".ringRow").last().click();
+await shot("rings");
+const trace = p.locator(".ringDetail button");
+const tx = (await trace.innerText()).trim().split(" ")[1];
+await trace.click();
+await p.getByText("Network explorer").waitFor();
+assert.equal(await p.locator(".options select").first().inputValue(), tx);
 await browser.close();
 assert.deepEqual(errors, []);
 console.log("Desktop and mobile API flows passed");

@@ -39,7 +39,7 @@ def temporal_cycles(graph, events):
     return cycles
 
 
-def detect(events, openings, devices, beneficiaries, seed):
+def detect(events, openings, devices, beneficiaries, seed, rings=()):
     graph = nx.MultiDiGraph()
     graph.add_nodes_from(openings)
     receipts = defaultdict(deque)
@@ -74,6 +74,7 @@ def detect(events, openings, devices, beneficiaries, seed):
         links.add_edge(owner, ("beneficiary", ref))
     clusters = {node: i for i, group in enumerate(nx.connected_components(links), 1)
                 for node in group if isinstance(node, str)}
+    coordinated = {a for ring in rings for a in ring["members"]}
     scores = {}
     for node, cluster in clusters.items():
         evidence = []
@@ -89,6 +90,8 @@ def detect(events, openings, devices, beneficiaries, seed):
             for side, peers in (("in", graph.pred[node]), ("out", graph.succ[node])):
                 if len(peers) >= 8:
                     add(20, f"Fan-{side} · {len(peers)} distinct counterparties")
+        if node in coordinated:
+            add(30, "Coordinated flow · rapid return or converging relays")
         if node in cycles:
             add(35, "Time-ordered return · " + cycles[node])
         if shared[node]:

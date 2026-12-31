@@ -819,7 +819,7 @@ dialog.auth {
 .auth .primary {
   margin-right: 10px;
 }
-@media (min-width: 1001px) and (max-width: 1320px) {
+@media (min-width: 1001px) and (max-width: 1410px) {
   nav {
     gap: 14px;
     font-size: 13px;
@@ -861,5 +861,42 @@ dialog.auth {
   }
   .auth {
     padding: 20px;
+  }
+}
+
+.ringRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 15px 10px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #ffffff18;
+  border-radius: 8px;
+}
+.ringRow:hover {
+  background: #ffffff09;
+}
+.ringRow small {
+  display: block;
+  margin-top: 5px;
+}
+.ringRow span:last-child {
+  text-align: right;
+}
+.ringDetail {
+  overflow-wrap: anywhere;
+}
+.ringDetail p {
+  margin: 8px 0 20px;
+}
+@media (max-width: 620px) {
+  .ringRow {
+    font-size: 13px;
+    gap: 7px;
+    padding: 14px 4px;
   }
 }

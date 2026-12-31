@@ -1,5 +1,6 @@
 from collections import defaultdict
 
+from rings import discover
 from ingest import read_graph
 from intelligence import detect, evaluate
 
@@ -36,8 +37,9 @@ def analyze(raw, transaction=None):
     seed = next((e for e in events if e["id"] == transaction), None) if transaction else events[0]
     if seed is None:
         raise ValueError("Reported transaction not found.")
-    scores = detect(events, openings, devices, beneficiaries, seed)
-    return dict(seed=seed["id"], scores=scores, evaluation=evaluate(scores, labels),
+    rings = discover(events, devices)
+    scores = detect(events, openings, devices, beneficiaries, seed, rings)
+    return dict(seed=seed["id"], scores=scores, rings=rings, evaluation=evaluate(scores, labels),
                 devices={k: sorted(v) for k, v in devices.items()}, beneficiaries=beneficiaries,
                 transfers=[dict(id=e["id"], a=e["a"], b=e["b"], t=e["t"],
                                 amount=e["amount"] / 100) for e in events],

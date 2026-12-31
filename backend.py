@@ -11,6 +11,7 @@ import psycopg
 from fastapi.responses import JSONResponse
 from storage import router
 from engine import analyze
+from population import scan
 
 app = FastAPI(title="MuleTrace India · Synthetic investigations")
 
@@ -37,6 +38,11 @@ def health():
     if re.fullmatch(r"[0-9a-f]{40}", revision):
         return {"status": "ok", "revision": revision[:12]}
     return {"status": "ok"}
+
+
+@app.get("/api/rings")
+def population_rings():
+    return scan()
 
 
 @app.post("/api/analyze")

@@ -24,7 +24,18 @@ interface Scenario {
   ranking: string[];
   balances: Record<string, number>;
 }
+export interface Ring {
+  kind: string;
+  members: string[];
+  shared: string[];
+  seed: string;
+  amount: number;
+  start: string;
+  end: string;
+  transactions: string[];
+}
 export interface Analysis extends Record<Policy, Scenario> {
+  rings: Ring[];
   seed: string;
   scores: Score[];
   transfers: (Link & { amount: number })[];

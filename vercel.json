@@ -7,7 +7,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "includeFiles": "{backend,engine,identity,ingest,intelligence,storage}.py"
+      "includeFiles": "{backend.py,engine.py,identity.py,ingest.py,intelligence.py,storage.py,rings.py,population.py,public/fz2-30000.json.gz}"
     }
   },
   "rewrites": [

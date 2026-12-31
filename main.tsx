@@ -39,12 +39,14 @@ import sample from "./demo.csv?raw";
 
 import demo from "./synthetic.json?raw";
 import { Cases, SaveCase, type Saved, type Stored } from "./Cases";
+import { Rings } from "./Rings";
 import { Signals } from "./Signals";
 type Choose = (id: string) => void;
 const pages: Record<string, string> = {
   dashboard: "Dashboard",
   network: "Network",
   signals: "Signals",
+  rings: "Rings",
   trail: "Money Trail",
   recovery: "Recovery",
   report: "Case Report",
@@ -707,7 +709,14 @@ function App() {
         <Home start={() => load(demo, "network")} />
       ) : (
         <main className="content">
-          {page === "cases" ? (
+          {page === "rings" ? (
+            <Rings
+              data={data}
+              open={(tx, graph) =>
+                load(graph ? JSON.stringify(graph) : raw, "network", tx)
+              }
+            />
+          ) : page === "cases" ? (
             user ? (
               <Cases
                 download={save}

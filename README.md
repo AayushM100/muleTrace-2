@@ -70,6 +70,16 @@ The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, 
 - Use positive rupee amounts with up to two decimals and unique transaction IDs. ATM and ATM_EXIT are reserved withdrawal destinations. Use HH:mm or HH:mm:ss for one day, or ISO date-times across days. Naive times use IST. The server sorts chronologically and preserves input order for ties.
 - `POST /api/analyze?transaction=TX001` takes the raw file body. Omit the query to seed the earliest transfer. The response includes both attribution scenarios, transfers, scores, devices, beneficiaries and optional evaluation. `GET /api/health` checks availability.
 
+## Population scan and ring discovery
+
+Open **Rings** to scan the bundled [synthetic population](public/fz2-30000.json.gz). Switch the source to **Current case** for any uploaded investigation or the small demo. Run `python population.py` to rebuild the compressed JSON with seed 702. It contains 30,000 transfers, 2,400 accounts, device mappings, beneficiary aliases and ground truth over 28 days. Payroll, purchases, peer payments, shared family phones and group collections provide background traffic. Sixteen groups split payments through 8–12 relays and reconverge at a collector. Eight groups circulate funds through three accounts. Some groups share devices and some return funds before cashing out.
+
+`GET /api/rings` scans the fixed population and caches the results per process. Case analysis uses the same detector. Each relay must forward 75–125% of its latest incoming amount as its next debit within ten minutes, at a strictly later time. Discovery looks for three-account returns or at least three distinct relays between the same endpoints in a 30-minute window. Device overlap supplies context. Ranking uses member count then first transfer amount. Intervening transactions, longer paths and slow or fragmented transfers can hide a ring. Legitimate coordinated payments can also qualify.
+
+**Trace** opens an evidence extract for a population result. It includes an optional external credit up to ten minutes earlier, internal transfers and cash exits through ten minutes after the motif. This is a suggested starting transfer for review. Recovery applies to the extract only and excludes unrelated history. Save the current case before switching. Standard case imports retain their 1 MB and 1,000-transfer limits. The compressed population is for offline analysis and the built-in scanner.
+
+The reproducibility test compares exact member sets with the 24 injected groups (214 accounts), repeats discovery without labels or truth, and checks both recovery policies on each extract. All 24 match on this purpose-built fixture. These checks do not measure real-world performance.
+
 ## Generated scenarios and methods
 
 Run `python generate.py` to rebuild synthetic.json from the bundled demo and scripted events. There are 42 accounts, 73 transfers, 25 devices and 24 beneficiary aliases.
@@ -90,6 +100,7 @@ A directed multigraph preserves individual transfers. Connected groups include d
 | More than 80% of observed receipts forwarded within 10 minutes, matching credits FIFO once each | 35 |
 | At least eight distinct senders or recipients across the file, excluding ATM | 20 per direction |
 | Time-ordered return | 35 |
+| Membership in a coordinated flow detected by the ring scanner | 30 |
 | Device shared by at least two accounts | 25 |
 
 Scores cap at 100. Bands are Low 0–29, Review 30–59, Elevated 60–79 and High 80–100. These heuristic weights are for human review. A score has no calibrated probability interpretation. Whole-file distinct peers approximate new counterparties because prior customer histories are unavailable.

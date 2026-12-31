@@ -41,7 +41,7 @@ def timestamp(value):
     return dt.astimezone(IST) if dt.tzinfo else dt.replace(tzinfo=IST)
 
 
-def read_graph(raw):
+def read_graph(raw, *, limit=1000):
     text = raw.lstrip("\ufeff").strip()
     if text.startswith("{"):
         graph = json.loads(text, parse_float=Decimal)
@@ -57,8 +57,8 @@ def read_graph(raw):
         if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
             raise ValueError(f"Expected a list of {field}.")
     rows = graph.get("transfers", [])
-    if not 1 <= len(rows) <= 1000:
-        raise ValueError("Supply 1–1,000 synthetic transfers.")
+    if not 1 <= len(rows) <= limit:
+        raise ValueError(f"Supply 1–{limit:,} synthetic transfers.")
     accounts, labels, beneficiaries = {}, {}, {}
     devices = defaultdict(set)
     for a in graph.get("accounts", []):

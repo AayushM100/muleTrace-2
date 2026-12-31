@@ -1,24 +1,66 @@
 # MuleTrace India
 
-A React and Vite frontend for exploring a simulated fraud complaint. Run with Node 24 and npm.
+FZ-2 investigation prototype built with React, FastAPI and NetworkX. It runs locally on synthetic data. The repository includes a deterministic generator and its labeled graph. No real UPI records or external benchmark datasets are included.
+
+## Run the integrated app
+
+Tested with Python 3.11, Node 24 and Microsoft Edge. Use a Python virtual environment and run these commands from the repository root.
 
 ```sh
+python -m pip install -r requirements.txt
 npm ci
-npm run dev
+npm run build
+npm start
 ```
 
-Choose **Trace funds** to explore the demo. Select an account to inspect its transfers, or use **Money Trail** to replay nine events over 26 minutes. **Recovery** ranks accounts by estimated disputed funds. The top three hold ₹69,000 of the ₹80,000 remaining in the example. **Case Report** downloads the traced amounts and analyst notes as text.
+Open [MuleTrace](http://127.0.0.1:8012). FastAPI serves both the build and API. During frontend development keep the API running and use `npm run dev` in another terminal for Vite with API proxying.
 
-## Local case data
+## Demo walkthrough
 
-**New case** accepts synthetic CSVs in the [sample format](demo.csv). Use unique transaction IDs, one day of HH:mm times in IST, positive whole rupees, and ATM as the withdrawal destination. Files are limited to 1 MB and 1,000 rows. Short account aliases and small networks work best. Repeated edges can overlap. Reloading clears imported data and notes.
+1. Click **Trace funds**. The nine transfers beginning at TX001 cover 26 minutes. Select X to inspect its ₹53,000 received and ₹20,000 withdrawn.
+2. Open **Money Trail** and press play. The graph shows the attributed portion of each transfer. Faded links give context for later steps. The score always uses the full observation period.
+3. **Recovery** ranks X, D and E first. They hold ₹69,000 of the estimated ₹80,000 left. **Case Report** exports a text file with notes, rules, traced amounts and both estimates.
+4. **Signals** covers the whole graph, including accounts outside this complaint. Search for SHOP and POOL to compare an ordinary merchant with an injected collector. Select any transfer to start a new investigation.
+5. In **Network** choose R01 to see the eight-way ring. Choose MIX and switch attribution to see how opening funds change the estimate from ₹2,000 to ₹8,000.
 
-The earliest transaction seeds a single complaint. Later payments carry at most the sender’s remaining disputed amount, assuming disputed funds move first. Unrelated transfers are excluded. A withdrawal leaves the network. This is an illustrative estimate, with no bank integration, verified balances, enforcement actions or production risk model.
+## Input and API
 
-## Checks
+**New case** accepts UTF-8 synthetic files up to 1 MB and 1,000 transfers. Reloading clears the case and notes. The API is stateless, with no bank integrations, authentication or persistent case storage. Keep the server on loopback.
 
-- `npm test` runs calculation and validation tests.
-- `npm run build` writes static assets to dist.
-- `npm run test:browser` uses installed Microsoft Edge for a desktop and mobile smoke test. It produces local .preview PNGs.
+- [CSV example](demo.csv) uses Transaction ID, Sender, Receiver, Amount, Timestamp. Canonical names tx_id, from_account, to_account, amount, timestamp also work. Optional device_id identifies the sender’s device. Additional columns such as channel, scenario and transaction labels are ignored.
+- [Graph example](synthetic.json) uses transfers with canonical names. Optional accounts contain account_id, opening_balance in rupees and binary label. Devices link device_id to account_id. Beneficiaries map beneficiary_id to account_id. Each transfer supplies to_account or a beneficiary_id that resolves to that destination. If accounts are declared, all account references must resolve.
+- Use positive rupee amounts with up to two decimals and unique transaction IDs. ATM and ATM_EXIT are reserved withdrawal destinations. Use HH:mm or HH:mm:ss for one day, or ISO date-times across days. Naive times use IST. The server sorts chronologically and preserves input order for ties.
+- `POST /api/analyze?transaction=TX001` takes the raw file body. Omit the query to seed the earliest transfer. The response includes both attribution scenarios, transfers, scores, devices, beneficiaries and optional evaluation. `GET /api/health` checks availability.
 
-The animated globe projects Natural Earth land data from world-atlas. Fonts are self-hosted through Fontsource.
+## Generated scenarios and methods
+
+Run `python generate.py` to rebuild synthetic.json from the bundled demo and scripted events. There are 42 accounts, 73 transfers, 25 devices and 24 beneficiary aliases.
+
+| Scenario | Construction |
+| --- | --- |
+| TX001 | V sends ₹1 lakh to A. A splits to B and C. D and E collect before forwarding to X. Two shared devices link ABC and DEX. |
+| R01 | ₹80,000 enters HUB. Eight recipients forward ₹9,500 each to POOL. RELAY returns ₹72,000 to HUB before a ₹30,000 withdrawal. The ring uses a common device. |
+| Kirana | Eight repeat customers make 32 payments over several hours, followed by a supplier payment. |
+| Salary and group | Salary followed by rent, and six friends paying a trip organizer who settles hours later. |
+| MIX | A ₹10,000 credit mixes with ₹6,000 opening funds before an ₹8,000 withdrawal. |
+
+A directed multigraph preserves individual transfers. Connected groups include device links and resolved beneficiaries, excluding the common ATM sink. Within strongly connected components, chronological forward and reverse scans find time-ordered returns. A return is evidence of connectivity, without proving the same funds circulated.
+
+| Review rule | Points |
+| --- | ---: |
+| Direct recipient of reported transfer | 20 |
+| More than 80% of observed receipts forwarded within 10 minutes, matching credits FIFO once each | 35 |
+| At least eight distinct senders or recipients across the file, excluding ATM | 20 per direction |
+| Time-ordered return | 35 |
+| Device shared by at least two accounts | 25 |
+
+Scores cap at 100. Bands are Low 0–29, Review 30–59, Elevated 60–79 and High 80–100. These heuristic weights are for human review. A score has no calibrated probability interpretation. Whole-file distinct peers approximate new counterparties because prior customer histories are unavailable.
+
+Only account labels are used for evaluation, after scoring. With TX001 selected and a threshold of 30, this fixture yields 14 true positives, 25 true negatives, zero false positives and three misses (D, E and X). Precision is 100% and recall is 82.35% **on this small designed example only**. Selecting another complaint changes the direct recipient rule. No held-out or real-world performance is implied.
+
+Recovery operates independently of review scores. The engine tracks integer paise from one reported transfer, caps attribution at available disputed funds, and removes cash exits from recovery rankings. One scenario spends disputed funds first and another spends other known funds first. Missing opening balances default to zero. Unexplained spending is treated as externally funded. The scenarios illustrate uncertainty, with no guarantee of recovery. Dense graphs and repeated transfers can overlap in the visualization.
+
+## Verification
+
+- `npm test` runs Python API and engine tests plus JavaScript replay tests.
+- `npm run test:browser` builds the app and starts a temporary local server for Playwright with installed Edge. It tests the demo, control accounts, ring, mixed funds, uploads, validation, replay, report export and mobile navigation.

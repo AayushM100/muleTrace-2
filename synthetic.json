@@ -1,0 +1,1015 @@
+{
+  "accounts": [
+    {
+      "account_id": "V",
+      "label": 0
+    },
+    {
+      "account_id": "A",
+      "label": 1
+    },
+    {
+      "account_id": "B",
+      "label": 1
+    },
+    {
+      "account_id": "C",
+      "label": 1
+    },
+    {
+      "account_id": "D",
+      "label": 1
+    },
+    {
+      "account_id": "E",
+      "label": 1
+    },
+    {
+      "account_id": "X",
+      "label": 1
+    },
+    {
+      "account_id": "V2",
+      "label": 0
+    },
+    {
+      "account_id": "HUB",
+      "label": 1
+    },
+    {
+      "account_id": "F0",
+      "label": 1
+    },
+    {
+      "account_id": "POOL",
+      "label": 1
+    },
+    {
+      "account_id": "F1",
+      "label": 1
+    },
+    {
+      "account_id": "F2",
+      "label": 1
+    },
+    {
+      "account_id": "F3",
+      "label": 1
+    },
+    {
+      "account_id": "F4",
+      "label": 1
+    },
+    {
+      "account_id": "F5",
+      "label": 1
+    },
+    {
+      "account_id": "F6",
+      "label": 1
+    },
+    {
+      "account_id": "F7",
+      "label": 1
+    },
+    {
+      "account_id": "RELAY",
+      "label": 1
+    },
+    {
+      "account_id": "C0",
+      "label": 0
+    },
+    {
+      "account_id": "SHOP",
+      "label": 0
+    },
+    {
+      "account_id": "C1",
+      "label": 0
+    },
+    {
+      "account_id": "C2",
+      "label": 0
+    },
+    {
+      "account_id": "C3",
+      "label": 0
+    },
+    {
+      "account_id": "C4",
+      "label": 0
+    },
+    {
+      "account_id": "C5",
+      "label": 0
+    },
+    {
+      "account_id": "C6",
+      "label": 0
+    },
+    {
+      "account_id": "C7",
+      "label": 0
+    },
+    {
+      "account_id": "SUPPLIER",
+      "label": 0
+    },
+    {
+      "account_id": "EMPLOYER",
+      "label": 0
+    },
+    {
+      "account_id": "STAFF",
+      "label": 0
+    },
+    {
+      "account_id": "OWNER",
+      "label": 0
+    },
+    {
+      "account_id": "PAL0",
+      "label": 0
+    },
+    {
+      "account_id": "TRIP",
+      "label": 0
+    },
+    {
+      "account_id": "PAL1",
+      "label": 0
+    },
+    {
+      "account_id": "PAL2",
+      "label": 0
+    },
+    {
+      "account_id": "PAL3",
+      "label": 0
+    },
+    {
+      "account_id": "PAL4",
+      "label": 0
+    },
+    {
+      "account_id": "PAL5",
+      "label": 0
+    },
+    {
+      "account_id": "HOTEL",
+      "label": 0
+    },
+    {
+      "account_id": "V3",
+      "label": 0
+    },
+    {
+      "account_id": "MIXED",
+      "label": 0,
+      "opening_balance": 6000
+    }
+  ],
+  "devices": [
+    {
+      "account_id": "V",
+      "device_id": "PHONE-V"
+    },
+    {
+      "account_id": "A",
+      "device_id": "RING-1"
+    },
+    {
+      "account_id": "B",
+      "device_id": "RING-1"
+    },
+    {
+      "account_id": "C",
+      "device_id": "RING-1"
+    },
+    {
+      "account_id": "D",
+      "device_id": "RING-2"
+    },
+    {
+      "account_id": "E",
+      "device_id": "RING-2"
+    },
+    {
+      "account_id": "X",
+      "device_id": "RING-2"
+    },
+    {
+      "account_id": "V2",
+      "device_id": "PHONE-V2"
+    },
+    {
+      "account_id": "HUB",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F0",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F1",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F2",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F3",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F4",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F5",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F6",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "F7",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "POOL",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "RELAY",
+      "device_id": "CTRL"
+    },
+    {
+      "account_id": "C0",
+      "device_id": "PHONE-C0"
+    },
+    {
+      "account_id": "C1",
+      "device_id": "PHONE-C1"
+    },
+    {
+      "account_id": "C2",
+      "device_id": "PHONE-C2"
+    },
+    {
+      "account_id": "C3",
+      "device_id": "PHONE-C3"
+    },
+    {
+      "account_id": "C4",
+      "device_id": "PHONE-C4"
+    },
+    {
+      "account_id": "C5",
+      "device_id": "PHONE-C5"
+    },
+    {
+      "account_id": "C6",
+      "device_id": "PHONE-C6"
+    },
+    {
+      "account_id": "C7",
+      "device_id": "PHONE-C7"
+    },
+    {
+      "account_id": "SHOP",
+      "device_id": "PHONE-SHOP"
+    },
+    {
+      "account_id": "EMPLOYER",
+      "device_id": "PHONE-EMPLOYER"
+    },
+    {
+      "account_id": "STAFF",
+      "device_id": "PHONE-STAFF"
+    },
+    {
+      "account_id": "PAL0",
+      "device_id": "PHONE-PAL0"
+    },
+    {
+      "account_id": "PAL1",
+      "device_id": "PHONE-PAL1"
+    },
+    {
+      "account_id": "PAL2",
+      "device_id": "PHONE-PAL2"
+    },
+    {
+      "account_id": "PAL3",
+      "device_id": "PHONE-PAL3"
+    },
+    {
+      "account_id": "PAL4",
+      "device_id": "PHONE-PAL4"
+    },
+    {
+      "account_id": "PAL5",
+      "device_id": "PHONE-PAL5"
+    },
+    {
+      "account_id": "TRIP",
+      "device_id": "PHONE-TRIP"
+    },
+    {
+      "account_id": "V3",
+      "device_id": "PHONE-V3"
+    },
+    {
+      "account_id": "MIXED",
+      "device_id": "PHONE-MIXED"
+    }
+  ],
+  "beneficiaries": [
+    {
+      "beneficiary_id": "BEN-A",
+      "account_id": "A"
+    },
+    {
+      "beneficiary_id": "BEN-B",
+      "account_id": "B"
+    },
+    {
+      "beneficiary_id": "BEN-C",
+      "account_id": "C"
+    },
+    {
+      "beneficiary_id": "BEN-D",
+      "account_id": "D"
+    },
+    {
+      "beneficiary_id": "BEN-E",
+      "account_id": "E"
+    },
+    {
+      "beneficiary_id": "BEN-X",
+      "account_id": "X"
+    },
+    {
+      "beneficiary_id": "BEN-HUB",
+      "account_id": "HUB"
+    },
+    {
+      "beneficiary_id": "BEN-F0",
+      "account_id": "F0"
+    },
+    {
+      "beneficiary_id": "BEN-POOL",
+      "account_id": "POOL"
+    },
+    {
+      "beneficiary_id": "BEN-F1",
+      "account_id": "F1"
+    },
+    {
+      "beneficiary_id": "BEN-F2",
+      "account_id": "F2"
+    },
+    {
+      "beneficiary_id": "BEN-F3",
+      "account_id": "F3"
+    },
+    {
+      "beneficiary_id": "BEN-F4",
+      "account_id": "F4"
+    },
+    {
+      "beneficiary_id": "BEN-F5",
+      "account_id": "F5"
+    },
+    {
+      "beneficiary_id": "BEN-F6",
+      "account_id": "F6"
+    },
+    {
+      "beneficiary_id": "BEN-F7",
+      "account_id": "F7"
+    },
+    {
+      "beneficiary_id": "BEN-RELAY",
+      "account_id": "RELAY"
+    },
+    {
+      "beneficiary_id": "BEN-SHOP",
+      "account_id": "SHOP"
+    },
+    {
+      "beneficiary_id": "BEN-SUPPLIER",
+      "account_id": "SUPPLIER"
+    },
+    {
+      "beneficiary_id": "BEN-STAFF",
+      "account_id": "STAFF"
+    },
+    {
+      "beneficiary_id": "BEN-OWNER",
+      "account_id": "OWNER"
+    },
+    {
+      "beneficiary_id": "BEN-TRIP",
+      "account_id": "TRIP"
+    },
+    {
+      "beneficiary_id": "BEN-HOTEL",
+      "account_id": "HOTEL"
+    },
+    {
+      "beneficiary_id": "BEN-MIXED",
+      "account_id": "MIXED"
+    }
+  ],
+  "transfers": [
+    {
+      "tx_id": "TX001",
+      "timestamp": "10:00",
+      "from_account": "V",
+      "amount": 100000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-A"
+    },
+    {
+      "tx_id": "TX002",
+      "timestamp": "10:03",
+      "from_account": "A",
+      "amount": 40000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-B"
+    },
+    {
+      "tx_id": "TX003",
+      "timestamp": "10:04",
+      "from_account": "A",
+      "amount": 55000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-C"
+    },
+    {
+      "tx_id": "TX004",
+      "timestamp": "10:09",
+      "from_account": "B",
+      "amount": 36000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-D"
+    },
+    {
+      "tx_id": "TX005",
+      "timestamp": "10:11",
+      "from_account": "C",
+      "amount": 20000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-D"
+    },
+    {
+      "tx_id": "TX006",
+      "timestamp": "10:12",
+      "from_account": "C",
+      "amount": 33000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-E"
+    },
+    {
+      "tx_id": "TX007",
+      "timestamp": "10:18",
+      "from_account": "D",
+      "amount": 30000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-X"
+    },
+    {
+      "tx_id": "TX008",
+      "timestamp": "10:20",
+      "from_account": "E",
+      "amount": 23000,
+      "scenario": "split_collect",
+      "beneficiary_id": "BEN-X"
+    },
+    {
+      "tx_id": "TX009",
+      "timestamp": "10:26",
+      "from_account": "X",
+      "amount": 20000,
+      "scenario": "split_collect",
+      "to_account": "ATM"
+    },
+    {
+      "tx_id": "R01",
+      "timestamp": "11:00",
+      "from_account": "V2",
+      "amount": 80000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-HUB"
+    },
+    {
+      "tx_id": "S0",
+      "timestamp": "11:01",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F0"
+    },
+    {
+      "tx_id": "P0",
+      "timestamp": "11:10",
+      "from_account": "F0",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S1",
+      "timestamp": "11:02",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F1"
+    },
+    {
+      "tx_id": "P1",
+      "timestamp": "11:11",
+      "from_account": "F1",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S2",
+      "timestamp": "11:03",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F2"
+    },
+    {
+      "tx_id": "P2",
+      "timestamp": "11:12",
+      "from_account": "F2",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S3",
+      "timestamp": "11:04",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F3"
+    },
+    {
+      "tx_id": "P3",
+      "timestamp": "11:13",
+      "from_account": "F3",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S4",
+      "timestamp": "11:05",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F4"
+    },
+    {
+      "tx_id": "P4",
+      "timestamp": "11:14",
+      "from_account": "F4",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S5",
+      "timestamp": "11:06",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F5"
+    },
+    {
+      "tx_id": "P5",
+      "timestamp": "11:15",
+      "from_account": "F5",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S6",
+      "timestamp": "11:07",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F6"
+    },
+    {
+      "tx_id": "P6",
+      "timestamp": "11:16",
+      "from_account": "F6",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "S7",
+      "timestamp": "11:08",
+      "from_account": "HUB",
+      "amount": 10000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-F7"
+    },
+    {
+      "tx_id": "P7",
+      "timestamp": "11:17",
+      "from_account": "F7",
+      "amount": 9500,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-POOL"
+    },
+    {
+      "tx_id": "R02",
+      "timestamp": "11:18",
+      "from_account": "POOL",
+      "amount": 74000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-RELAY"
+    },
+    {
+      "tx_id": "R03",
+      "timestamp": "11:19",
+      "from_account": "RELAY",
+      "amount": 72000,
+      "scenario": "ring",
+      "beneficiary_id": "BEN-HUB"
+    },
+    {
+      "tx_id": "R04",
+      "timestamp": "11:21",
+      "from_account": "HUB",
+      "amount": 30000,
+      "scenario": "ring",
+      "to_account": "ATM"
+    },
+    {
+      "tx_id": "K0",
+      "timestamp": "12:00",
+      "from_account": "C0",
+      "amount": 500,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K1",
+      "timestamp": "12:10",
+      "from_account": "C1",
+      "amount": 510,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K2",
+      "timestamp": "12:20",
+      "from_account": "C2",
+      "amount": 520,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K3",
+      "timestamp": "12:30",
+      "from_account": "C3",
+      "amount": 530,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K4",
+      "timestamp": "12:40",
+      "from_account": "C4",
+      "amount": 540,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K5",
+      "timestamp": "12:50",
+      "from_account": "C5",
+      "amount": 550,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K6",
+      "timestamp": "13:00",
+      "from_account": "C6",
+      "amount": 560,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K7",
+      "timestamp": "13:10",
+      "from_account": "C7",
+      "amount": 570,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K8",
+      "timestamp": "13:20",
+      "from_account": "C0",
+      "amount": 580,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K9",
+      "timestamp": "13:30",
+      "from_account": "C1",
+      "amount": 590,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K10",
+      "timestamp": "13:40",
+      "from_account": "C2",
+      "amount": 600,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K11",
+      "timestamp": "13:50",
+      "from_account": "C3",
+      "amount": 610,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K12",
+      "timestamp": "14:00",
+      "from_account": "C4",
+      "amount": 620,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K13",
+      "timestamp": "14:10",
+      "from_account": "C5",
+      "amount": 630,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K14",
+      "timestamp": "14:20",
+      "from_account": "C6",
+      "amount": 640,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K15",
+      "timestamp": "14:30",
+      "from_account": "C7",
+      "amount": 650,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K16",
+      "timestamp": "14:40",
+      "from_account": "C0",
+      "amount": 660,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K17",
+      "timestamp": "14:50",
+      "from_account": "C1",
+      "amount": 670,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K18",
+      "timestamp": "15:00",
+      "from_account": "C2",
+      "amount": 680,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K19",
+      "timestamp": "15:10",
+      "from_account": "C3",
+      "amount": 690,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K20",
+      "timestamp": "15:20",
+      "from_account": "C4",
+      "amount": 700,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K21",
+      "timestamp": "15:30",
+      "from_account": "C5",
+      "amount": 710,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K22",
+      "timestamp": "15:40",
+      "from_account": "C6",
+      "amount": 720,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K23",
+      "timestamp": "15:50",
+      "from_account": "C7",
+      "amount": 730,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K24",
+      "timestamp": "16:00",
+      "from_account": "C0",
+      "amount": 740,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K25",
+      "timestamp": "16:10",
+      "from_account": "C1",
+      "amount": 750,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K26",
+      "timestamp": "16:20",
+      "from_account": "C2",
+      "amount": 760,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K27",
+      "timestamp": "16:30",
+      "from_account": "C3",
+      "amount": 770,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K28",
+      "timestamp": "16:40",
+      "from_account": "C4",
+      "amount": 780,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K29",
+      "timestamp": "16:50",
+      "from_account": "C5",
+      "amount": 790,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K30",
+      "timestamp": "17:00",
+      "from_account": "C6",
+      "amount": 800,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K31",
+      "timestamp": "17:10",
+      "from_account": "C7",
+      "amount": 810,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SHOP"
+    },
+    {
+      "tx_id": "K32",
+      "timestamp": "18:00",
+      "from_account": "SHOP",
+      "amount": 8000,
+      "scenario": "kirana",
+      "beneficiary_id": "BEN-SUPPLIER"
+    },
+    {
+      "tx_id": "SAL",
+      "timestamp": "12:00",
+      "from_account": "EMPLOYER",
+      "amount": 45000,
+      "scenario": "salary",
+      "beneficiary_id": "BEN-STAFF"
+    },
+    {
+      "tx_id": "RENT",
+      "timestamp": "19:00",
+      "from_account": "STAFF",
+      "amount": 15000,
+      "scenario": "salary",
+      "beneficiary_id": "BEN-OWNER"
+    },
+    {
+      "tx_id": "G0",
+      "timestamp": "13:00",
+      "from_account": "PAL0",
+      "amount": 1000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-TRIP"
+    },
+    {
+      "tx_id": "G1",
+      "timestamp": "13:01",
+      "from_account": "PAL1",
+      "amount": 1000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-TRIP"
+    },
+    {
+      "tx_id": "G2",
+      "timestamp": "13:02",
+      "from_account": "PAL2",
+      "amount": 1000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-TRIP"
+    },
+    {
+      "tx_id": "G3",
+      "timestamp": "13:03",
+      "from_account": "PAL3",
+      "amount": 1000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-TRIP"
+    },
+    {
+      "tx_id": "G4",
+      "timestamp": "13:04",
+      "from_account": "PAL4",
+      "amount": 1000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-TRIP"
+    },
+    {
+      "tx_id": "G5",
+      "timestamp": "13:05",
+      "from_account": "PAL5",
+      "amount": 1000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-TRIP"
+    },
+    {
+      "tx_id": "G6",
+      "timestamp": "17:00",
+      "from_account": "TRIP",
+      "amount": 6000,
+      "scenario": "group",
+      "beneficiary_id": "BEN-HOTEL"
+    },
+    {
+      "tx_id": "MIX",
+      "timestamp": "20:00",
+      "from_account": "V3",
+      "amount": 10000,
+      "scenario": "mixed",
+      "beneficiary_id": "BEN-MIXED"
+    },
+    {
+      "tx_id": "OUT",
+      "timestamp": "20:30",
+      "from_account": "MIXED",
+      "amount": 8000,
+      "scenario": "mixed",
+      "to_account": "ATM"
+    }
+  ]
+}

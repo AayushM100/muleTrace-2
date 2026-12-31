@@ -1,96 +1,66 @@
-import Papa from "papaparse";
-export const money = (n) => "₹" + n.toLocaleString("en-IN");
-export function parse(csv) {
-  const { data, errors } = Papa.parse(csv.trim(), {
-    skipEmptyLines: "greedy",
-    delimiter: ",",
+export const money = (n) =>
+  "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+export async function analyze(raw, transaction) {
+  const query = transaction ? "?" + new URLSearchParams({ transaction }) : "";
+  const response = await fetch("/api/analyze" + query, {
+    method: "POST",
+    body: raw,
   });
   if (
-    errors.length ||
-    data
-      .shift()
-      ?.map((x) => x.trim().toLowerCase().replaceAll("_", " "))
-      .join() !== "transaction id,sender,receiver,amount,timestamp"
+    response.status >= 500 ||
+    !response.headers.get("content-type")?.includes("application/json")
   )
-    throw Error("Use the five columns in the sample CSV, in order.");
-  if (!data.length || data.length > 1000)
-    throw Error("Choose a file with 1–1,000 transactions.");
-  const ids = new Set();
-  return data
-    .map((row, i) => {
-      const [id, a, b, v, t] = row.map((x) => x.trim());
-      if (
-        row.length !== 5 ||
-        !id ||
-        ids.has(id) ||
-        !a ||
-        !b ||
-        a === b ||
-        a === "ATM" ||
-        !/^\d+$/.test(v) ||
-        +v <= 0 ||
-        +v > 1e12 ||
-        !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)
-      )
-        throw Error(
-          "Check row " +
-            (i + 2) +
-            " for duplicate IDs, invalid accounts, amounts or times.",
-        );
-      ids.add(id);
-      return { id, a, b, v: +v, t };
-    })
-    .sort((a, b) => a.t.localeCompare(b.t));
+    throw Error(
+      "Analysis service unavailable. Start the Python API and retry.",
+    );
+  const data = await response.json();
+  if (!response.ok) throw Error(data.detail || "Analysis failed");
+  return data;
 }
-// Single complaint. Follow disputed rupees first and cap attribution at available funds.
-export function trace(rows) {
+
+// Replay only the server-attributed portion of each transfer, in paise.
+export function replay(result, policy = "disputed", steps) {
+  const scenario = result[policy];
+  const events = scenario.events.slice(0, steps);
   const accounts = new Map();
+  const evidence = new Map(result.scores.map((a) => [a.id, a]));
   function get(id) {
     if (!accounts.has(id))
       accounts.set(id, {
         id,
+        reasons: [],
+        ...evidence.get(id),
         incoming: 0,
         out: 0,
         left: 0,
-        events: [],
         sources: new Set(),
         targets: new Set(),
+        events: [],
       });
     return accounts.get(id);
   }
-  const events = [];
-  rows.forEach((r, i) => {
-    const a = get(r.a),
-      v = i ? Math.min(a.left, r.v) : r.v;
-    if (!v) {
-      if (!a.events.length) accounts.delete(a.id);
-      return;
-    }
-    const b = get(r.b),
-      event = { ...r, v };
-    events.push(event);
-    a.out += v;
-    if (i) a.left -= v;
-    b.incoming += v;
-    b.left += v;
-    a.targets.add(b.id);
-    b.sources.add(a.id);
-    a.events.push(event);
-    b.events.push(event);
+  events.forEach((e, i) => {
+    const a = get(e.a),
+      b = get(e.b),
+      amount = Math.round(e.v * 100);
+    a.out += amount;
+    if (i) a.left -= amount;
+    b.incoming += amount;
+    b.left += amount;
+    a.events.push(e);
+    b.events.push(e);
+    a.targets.add(e.b);
+    b.sources.add(e.a);
   });
   for (const a of accounts.values()) {
-    a.reasons = [];
-    if (a.sources.size > 1)
-      a.reasons.push("Received funds from multiple accounts");
-    if (a.targets.size > 1)
-      a.reasons.push("Split funds across several destinations");
-    if (a.targets.has("ATM")) a.reasons.push("Sent funds to a cash withdrawal");
-    if (a.incoming && a.out >= a.incoming * 0.8)
-      a.reasons.push("Forwarded at least 80% of receipts");
+    a.incoming /= 100;
+    a.out /= 100;
+    a.left /= 100;
     a.role =
       a.id === "ATM"
         ? "Cash withdrawal"
-        : a.id === rows[0]?.a
+        : a.id === events[0].a
           ? "Source"
           : a.targets.has("ATM")
             ? "Exit account"
@@ -100,14 +70,10 @@ export function trace(rows) {
                 ? "Splitter"
                 : "Receiver";
   }
-  const ranked = [...accounts.values()]
-    .filter((a) => a.id !== "ATM" && a.left)
-    .sort((a, b) => b.left - a.left);
   return {
+    ...scenario,
     events,
     accounts,
-    ranked,
-    total: rows[0]?.v || 0,
-    left: ranked.reduce((s, a) => s + a.left, 0),
+    ranked: scenario.ranking.map((id) => accounts.get(id)).filter(Boolean),
   };
 }

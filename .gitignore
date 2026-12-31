@@ -3,3 +3,5 @@ dist/
 *.log
 .preview*
 .env*
+__pycache__/
+.venv/

@@ -24,13 +24,15 @@ import "@fontsource/instrument-serif";
 import "@fontsource/instrument-serif/400-italic.css";
 import "./style.css";
 import Globe from "./Globe";
-import { trace, parse, money } from "./case.mjs";
+import { analyze, replay, money } from "./case.mjs";
 import sample from "./demo.csv?raw";
 
-const demo = parse(sample);
+import demo from "./synthetic.json?raw";
+import { Signals } from "./Signals.jsx";
 const pages = {
   dashboard: "Dashboard",
   network: "Network",
+  signals: "Signals",
   trail: "Money Trail",
   recovery: "Recovery",
   report: "Case Report",
@@ -84,16 +86,28 @@ function Graph({ full, state, selected, choose }) {
     (levels[layer] ??= []).push(a);
     pos.set(a.id, { layer });
   }
-  const w = Math.max(900, levels.length * 154),
-    h = Math.max(530, ...levels.map((l) => l.length * 170));
+  const compact = levels.some((l) => l.length >= 3);
+  const w = Math.max(900, levels.length * (compact ? 194 : 154));
+  const h = compact
+    ? Math.max(570, ...levels.map((l) => l.length * 58 + 150))
+    : 530;
   levels.forEach((l, i) =>
-    l.forEach((a, j) =>
-      Object.assign(pos.get(a.id), {
-        x: 70 + (i * (w - 140)) / Math.max(1, levels.length - 1),
-        y: (h * (j + 1)) / (l.length + 1),
-      }),
-    ),
+    l.forEach((a, j) => {
+      const x = 70 + (i * (w - 140)) / Math.max(1, levels.length - 1);
+      const y = compact
+        ? 108 + ((h - 132) * (j + 0.5)) / l.length
+        : (h * (j + 1)) / (l.length + 1);
+      Object.assign(pos.get(a.id), { x, y });
+    }),
   );
+  if (compact && pos.has("ATM")) {
+    const exit = pos.get("ATM");
+    const sender = pos.get(full.events.find((e) => e.b === "ATM").a);
+    if (levels[exit.layer].length >= 3) {
+      exit.x = sender.x;
+      exit.y = h - 32;
+    }
+  }
   return (
     <div className="graph">
       <div className="controls">
@@ -143,12 +157,18 @@ function Graph({ full, state, selected, choose }) {
             const { x, y } = pos.get(a),
               end = pos.get(b),
               mid = (x + end.x) / 2;
-            const path = `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
+            const back = x > end.x;
+            const path =
+              compact && back
+                ? `M${x} ${y} V83 H${end.x} V${end.y}`
+                : back
+                  ? `M${x} ${y} Q${mid} 0 ${end.x} ${end.y}`
+                  : `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
             return (
               <g key={id} opacity={i < state.events.length ? 1 : 0.15}>
                 <path
                   d={path}
-                  stroke="url(#edge)"
+                  stroke={x === end.x || y === end.y ? "#abd2c5" : "url(#edge)"}
                   fill="none"
                   strokeWidth="2"
                 />
@@ -159,7 +179,10 @@ function Graph({ full, state, selected, choose }) {
                     path={path}
                   />
                 </circle>
-                <text x={mid} y={(y + end.y) / 2 - 11}>
+                <text
+                  x={x === end.x ? mid + 38 : mid}
+                  y={compact && back ? 73 : (y + end.y) / (back ? 4 : 2) - 8}
+                >
                   {money(v)}
                 </text>
               </g>
@@ -182,44 +205,68 @@ function Graph({ full, state, selected, choose }) {
                 onClick={() => choose(id)}
                 opacity={state.accounts.has(id) ? 1 : 0.4}
               >
-                <circle
-                  r={i ? 37 : 52}
-                  stroke={on ? "#efd39c" : "#c4ffff55"}
-                  fill="#101922df"
-                  strokeDasharray={on ? "" : "2 4"}
-                  strokeWidth="2"
-                />
-                <circle
-                  r={i ? 25 : 34}
-                  fill={`url(#orb${i ? (on ? 2 : 1) : 0})`}
-                />
-                <text className="letter" y="6">
-                  {id.slice(0, 4)}
-                </text>
-                <g
-                  transform={
-                    "translate(0 " + (y < h / 2 ? -86 : i ? 78 : 92) + ")"
-                  }
-                >
-                  <rect
-                    x="-64"
-                    y="-23"
-                    width="128"
-                    height="57"
-                    rx="9"
-                    fill={on ? "#3b3d35" : "#0a1014"}
-                    stroke={on ? "#edd5a0" : "#405254"}
-                    strokeWidth={on ? 2 : 1}
-                  />
-                  <text className="balance" y="0">
-                    {state.accounts.has(id)
-                      ? money(state.accounts.get(id).left)
-                      : "—"}
-                  </text>
-                  <text className="role" y="20">
-                    {role}
-                  </text>
-                </g>
+                {compact ? (
+                  <>
+                    <rect
+                      x="-52"
+                      y="-21"
+                      width="104"
+                      height="42"
+                      rx="10"
+                      fill={on ? "#443c30" : "#0e1d23"}
+                      stroke={on ? "#ebd19d" : "#65aea6"}
+                    />
+                    <text className="balance" y="-2">
+                      {id.slice(0, 9)}
+                    </text>
+                    <text className="role" y="15">
+                      {state.accounts.has(id)
+                        ? money(state.accounts.get(id).left)
+                        : "—"}
+                    </text>
+                  </>
+                ) : (
+                  <>
+                    <circle
+                      r={i ? 37 : 52}
+                      stroke={on ? "#efd39c" : "#c4ffff55"}
+                      fill="#101922df"
+                      strokeDasharray={on ? "" : "2 4"}
+                      strokeWidth="2"
+                    />
+                    <circle
+                      r={i ? 25 : 34}
+                      fill={`url(#orb${i ? (on ? 2 : 1) : 0})`}
+                    />
+                    <text className="letter" y="6">
+                      {id.slice(0, 4)}
+                    </text>
+                    <g
+                      transform={
+                        "translate(0 " + (y < h / 2 ? -86 : i ? 78 : 92) + ")"
+                      }
+                    >
+                      <rect
+                        x="-64"
+                        y="-23"
+                        width="128"
+                        height="57"
+                        rx="9"
+                        fill={on ? "#3b3d35" : "#0a1014"}
+                        stroke={on ? "#edd5a0" : "#405254"}
+                        strokeWidth={on ? 2 : 1}
+                      />
+                      <text className="balance" y="0">
+                        {state.accounts.has(id)
+                          ? money(state.accounts.get(id).left)
+                          : "—"}
+                      </text>
+                      <text className="role" y="20">
+                        {role}
+                      </text>
+                    </g>
+                  </>
+                )}
               </g>
             );
           })}
@@ -237,7 +284,10 @@ function Ledger({ events, open, current }) {
           <span>
             {e.a} → {e.b}
           </span>
-          <b>{money(e.v)}</b>
+          <b>
+            {money(e.v)}
+            {e.original !== e.v && <small> of {money(e.original)}</small>}
+          </b>
         </button>
       ))}
     </div>
@@ -303,12 +353,13 @@ function Detail({ account: a, choose }) {
         </div>
       </div>
       <h3>
-        <Activity size={18} /> Review signals
+        <Activity size={18} /> Full dataset ·{" "}
+        {a.score == null ? "Withdrawal" : a.band + " · " + a.score + "/100"}
       </h3>
       {a.reasons.length ? (
         a.reasons.map((r) => <p key={r}>{r}</p>)
       ) : (
-        <p>No review signals at this step.</p>
+        <p>No matching review rules.</p>
       )}
       <h3>Linked transfers</h3>
       <Ledger events={a.events} current={a.id} open={choose} />
@@ -328,7 +379,7 @@ function Explorer({ full, initial, trail }) {
   const [n, setN] = useState(trail ? 1 : full.events.length),
     [playing, play] = useState(false),
     [selected, choose] = useState(trail ? full.events[0].b : initial);
-  const state = trace(full.events.slice(0, n)),
+  const state = full.frame(n),
     last = state.events.at(-1);
   function seek(next) {
     setN(next);
@@ -390,32 +441,35 @@ function UploadCase({ load }) {
       <Upload size={36} />
       <h2>Import transactions</h2>
       <p>
-        Start with the reported transfer. Use one day of synthetic data, whole
-        rupees and 24-hour times (HH:mm). Use ATM for cash withdrawals. Up to
-        1,000 rows.
+        Use synthetic data only. Upload a transaction CSV or an FZ-2 graph JSON
+        with accounts, devices, beneficiaries and transfers. Limit 1 MB and
+        1,000 transfers. Select the reported transfer after import.
       </p>
       <p>Transaction ID, Sender, Receiver, Amount, Timestamp</p>
       <label className="primary">
-        Choose CSV
+        Choose CSV or JSON
         <input
           hidden
           type="file"
-          accept=".csv"
+          accept=".csv,.json"
           onChange={async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             e.target.value = "";
             try {
               if (file.size > 1000000) throw Error("Choose a CSV under 1 MB.");
-              load(parse(await file.text()));
+              load(await file.text());
             } catch (err) {
               set(err.message);
             }
           }}
         />
       </label>
-      <button onClick={() => save(sample, "demo.csv")}>Download sample</button>
-      <button onClick={() => load(demo)}>Use demo case</button>
+      <button onClick={() => save(sample, "demo.csv")}>Download CSV</button>
+      <button onClick={() => save(demo, "synthetic.json")}>
+        Download graph
+      </button>
+      <button onClick={() => load(demo)}>Use FZ-2 demo</button>
       <p role="alert">{error}</p>
     </section>
   );
@@ -423,10 +477,15 @@ function UploadCase({ load }) {
 function App() {
   const [page, setPage] = useState(location.hash.slice(1)),
     [menu, toggle] = useState(false),
-    [rows, setRows] = useState(demo),
+    [raw, setRaw] = useState(demo),
+    [data, setData] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [policy, setPolicy] = useState("disputed"),
     [id, select] = useState("X"),
     [notes, note] = useState("");
   useEffect(() => {
+    load(demo, null);
     function route() {
       setPage(location.hash.slice(1));
       window.scrollTo(0, 0);
@@ -438,25 +497,44 @@ function App() {
     toggle(false);
     location.hash = p;
   }
-  function load(r, p = "dashboard") {
-    if (rows !== r) note("");
-    setRows(r);
-    select(trace(r).ranked[0]?.id || r[0].b);
-    go(p);
+
+  async function load(r, p = "dashboard", tx) {
+    setBusy(true);
+    setError("");
+    try {
+      const next = await analyze(r, tx);
+      if (r !== raw || next.seed !== data?.seed) note("");
+      setRaw(r);
+      setData(next);
+      setPolicy("disputed");
+      select(next.disputed.ranking[0] || next.disputed.events[0].b);
+      if (p) go(p);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
   function open(id) {
     select(id);
     go("network");
   }
-  const full = trace(rows),
-    { events, accounts, ranked, total, left } = full,
-    home = !pages[page] && page !== "upload";
-  const title = rows === demo ? "MT-001 · Demo case" : "MT-002 · Imported case";
+  const home = !pages[page] && page !== "upload";
+  const full = data ? replay(data, policy) : null;
+  if (full) full.frame = (n) => replay(data, policy, n);
+  const {
+    events = [],
+    accounts = new Map(),
+    ranked = [],
+    total = 0,
+    left = 0,
+  } = full || {};
+  const title = raw === demo ? "FZ-2 · Synthetic demo" : "Imported · Synthetic";
   const stats = {
     "Reported amount": money(total),
     "Estimated remaining": money(left),
-    "Cash withdrawn": money(total - left),
-    "Linked transfers": events.length + " / " + rows.length,
+    "Cash withdrawn": money(full?.cash ?? 0),
+    "Linked transfers": events.length + " / " + data?.transfers.length,
     Accounts: accounts.size - Number(accounts.has("ATM")),
   };
   const summary =
@@ -466,23 +544,41 @@ function App() {
     money(ranked.slice(0, 3).reduce((s, a) => s + a.left, 0)) +
     " in disputed funds.";
   const disclaimer =
-    "This estimate follows disputed funds first, starting at the earliest transfer. Review signals are illustrative. Balances and recoverability are unverified.";
+    (policy === "disputed" ? "Disputed funds first" : "Other funds first") +
+    " · Reported transfer " +
+    data?.seed +
+    ". Balances and recoverability are unverified. Scores use the full synthetic graph.";
   function report() {
     save(
       [
         title,
         ...Object.entries(stats).map(([k, v]) => k + " — " + v),
-        summary,
+        ranked.length ? summary : "No traced funds remain in accounts.",
+        "Disputed first · " + money(data.disputed.left) + " remaining",
+        "Other first · " + money(data.other.left) + " remaining",
         disclaimer,
         "",
+        "Account review · full synthetic graph",
+        ...data.scores.map((a) =>
+          [a.id, "Group " + a.cluster, a.band, a.score, ...a.reasons].join(
+            " | ",
+          ),
+        ),
+        "",
         "Accounts by estimated remaining funds",
-        ...Array.from(new Set([...ranked, ...accounts.values()]), (a) =>
+        ...ranked.map((a) =>
           [a.id, a.role, money(a.left), ...a.reasons].join(" | "),
         ),
         "",
         "Traced transfers (IST)",
         ...events.map((e) =>
-          [e.id, e.t, e.a + " → " + e.b, money(e.v)].join(" | "),
+          [
+            e.id,
+            e.t,
+            e.a + " → " + e.b,
+            money(e.v),
+            "of " + money(e.original),
+          ].join(" | "),
         ),
         "",
         "Analyst notes",
@@ -522,12 +618,24 @@ function App() {
           {menu ? <X /> : <Menu />}
         </button>
       </header>
+      {busy && (
+        <div className="loading" role="status">
+          Analyzing synthetic graph…
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="failure">
+          {error} <button onClick={() => setError("")}>Dismiss</button>
+        </div>
+      )}
       {home ? (
         <Home start={() => load(demo, "network")} />
       ) : (
         <main className="content">
           {page === "upload" ? (
             <UploadCase load={load} />
+          ) : !data ? (
+            <button onClick={() => load(demo, null)}>Retry analysis</button>
           ) : (
             <>
               <div className="heading">
@@ -537,9 +645,52 @@ function App() {
                   {title}
                 </span>
               </div>
-              {["network", "trail"].includes(page) ? (
+              <div className="options">
+                <label>
+                  Reported transfer
+                  <select
+                    value={data.seed}
+                    onChange={(e) => load(raw, page, e.target.value)}
+                  >
+                    {data.transfers.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.id} · {e.a} → {e.b} · {money(e.amount)} · {e.t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Attribution
+                  <select
+                    value={policy}
+                    onChange={(e) => {
+                      const p = e.target.value;
+                      setPolicy(p);
+                      select(data[p].ranking[0] || data[p].events[0].b);
+                    }}
+                  >
+                    <option value="disputed">Disputed funds first</option>
+                    <option value="other">Other funds first</option>
+                  </select>
+                </label>
+                {page !== "signals" && (
+                  <button onClick={() => go("signals")}>
+                    <Activity size={16} />
+                    {data.scores.filter((a) => a.score >= 30).length} for review
+                  </button>
+                )}
+              </div>
+              {page === "signals" ? (
+                <Signals
+                  key={data.seed}
+                  data={data}
+                  full={full}
+                  open={open}
+                  investigate={(tx) => load(raw, "network", tx)}
+                />
+              ) : ["network", "trail"].includes(page) ? (
                 <Explorer
-                  key={page}
+                  key={JSON.stringify([page, data.seed, policy])}
                   full={full}
                   initial={id}
                   trail={page === "trail"}
@@ -591,6 +742,19 @@ function App() {
                         ),
                       )}
                       <p>{disclaimer}</p>
+                      <p>Estimated remaining under each assumption</p>
+                      <div className="pair">
+                        <div>
+                          Disputed first<b>{money(data.disputed.left)}</b>
+                        </div>
+                        <div>
+                          Other first<b>{money(data.other.left)}</b>
+                        </div>
+                      </div>
+                      <p>
+                        Missing opening balances default to zero. These are
+                        scenarios, not guaranteed limits.
+                      </p>
                       <button
                         className="primary"
                         onClick={() =>

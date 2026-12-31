@@ -4,7 +4,7 @@ from pathlib import Path
 
 import httpx
 
-from api import app
+from backend import app
 from engine import analyze
 from generate import generate
 

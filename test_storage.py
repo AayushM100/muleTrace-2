@@ -10,7 +10,7 @@ import httpx
 import psycopg
 
 import storage
-from api import app
+from backend import app
 from test_identity import AuthTest, authorization
 
 RAW = Path("synthetic.json").read_text(encoding="utf8")

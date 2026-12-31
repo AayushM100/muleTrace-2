@@ -1,0 +1,12 @@
+.env*
+.localpg/
+.preview*
+.venv/
+__pycache__/
+*.log
+dist/
+node_modules/
+test_*.py
+browser_test.py
+smoke.mjs
+case.test.mjs

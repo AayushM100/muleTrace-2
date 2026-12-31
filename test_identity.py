@@ -8,7 +8,7 @@ import httpx
 import jwt
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from api import app
+from backend import app
 
 ISSUER = "https://auth.example.invalid"
 PRIVATE = Ed25519PrivateKey.generate()

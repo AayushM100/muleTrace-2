@@ -24,7 +24,7 @@
     "build": "npm run typecheck && vite build",
     "test": "python -m unittest -v && node --test --test-isolation=none",
     "test:browser": "npm run build && python browser_test.py",
-    "start": "python -m uvicorn api:app --host 127.0.0.1 --port 8012",
+    "start": "python -m uvicorn backend:app --host 127.0.0.1 --port 8012",
     "typecheck": "tsc --noEmit"
   },
   "private": true,

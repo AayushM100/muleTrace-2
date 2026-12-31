@@ -1,6 +1,14 @@
 # MuleTrace India
 
-FZ-2 investigation prototype built with React and strict TypeScript, FastAPI and NetworkX. It runs locally on synthetic data. The repository includes a deterministic generator and its labeled graph. No real UPI records or external benchmark datasets are included.
+FZ-2 investigation prototype built with React and strict TypeScript, FastAPI and NetworkX. It runs on synthetic data locally and on [Vercel](https://muletrace-india-one.vercel.app). The repository includes a deterministic generator and its labeled graph. No real UPI records or external benchmark datasets are included.
+
+## Production
+
+[Open MuleTrace India](https://muletrace-india-one.vercel.app) or [view the API health check](https://muletrace-india-one.vercel.app/api/health).
+
+Vercel serves the Vite build from `dist` and routes `/api/*` to the FastAPI function in [api/index.py](api/index.py). The function runs in Singapore near the Neon database. Keep the production `DATABASE_URL` secret and supply the public `VITE_NEON_AUTH_URL` at build time and runtime. The production login is a dedicated role with membership in `muletrace_investigator`. Use separate administrative credentials for migrations.
+
+Deploy from the repository root with `vercel deploy --prod --scope aayush-9dc4 --project muletrace-india`. The stable HTTPS origin is trusted in Neon Auth. If the hostname changes, add the exact new origin in Neon before testing sign-in. Preview deployments need their own environment configuration.
 
 ## Run the integrated app
 
@@ -41,7 +49,7 @@ Run `python storage.py` once before saving cases. It creates the four tables in 
 
 Choose **Save case** to persist a source file and its selected transaction, attribution, scores, account relationships, transaction amounts, notes and report. **Cases** supports searching, reopening and downloading earlier reports. **Save revision** atomically updates the current account and transaction rows and appends an immutable report snapshot through the API. A conflicting version returns HTTP 409. Reopen the latest version or save a copy. Opening a case reanalyzes its original data with the installed engine. Previously saved report text stays unchanged.
 
-The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, and GET at `/api/cases/{id}/reports/{revision}`. Send name, raw file text, seed, policy and notes as JSON. Include the last saved revision for PUT. All these routes require a bearer token. Missing or invalid credentials return 401. Other investigators’ case IDs and reports return 404. Keep the service on loopback and use only synthetic data.
+The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, and GET at `/api/cases/{id}/reports/{revision}`. Send name, raw file text, seed, policy and notes as JSON. Include the last saved revision for PUT. All these routes require a bearer token. Missing or invalid credentials return 401. Other investigators’ case IDs and reports return 404. Use only synthetic data. Keep local development servers on loopback.
 
 ## Demo walkthrough
 

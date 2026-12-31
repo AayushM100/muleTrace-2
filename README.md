@@ -15,6 +15,20 @@ npm start
 
 Open [MuleTrace](http://127.0.0.1:8012). FastAPI serves both the build and API. During frontend development keep the API running and use `npm run dev` in another terminal for Vite with API proxying.
 
+## PostgreSQL and Neon
+
+The demo and analysis run without a database. For persistence, configure a dedicated Neon Postgres database or local PostgreSQL. Use the project's **Connect** dialog to copy its PostgreSQL connection URI into the server environment as `DATABASE_URL` or into the ignored `.env.local` file in this directory. The environment variable takes precedence.
+
+```dotenv
+DATABASE_URL=postgresql://ROLE:PASSWORD@HOST/DATABASE?sslmode=require
+```
+
+Run `python storage.py` once before saving cases. It creates the four tables in [schema.sql](schema.sql) under the muletrace schema and is safe to repeat. Start or restart the server with `npm start`. Remote connections use certificate and hostname verification with the certifi CA bundle. Keep the URL server-side and out of VITE-prefixed settings. Connection pooling via a Neon pooled hostname is supported with driver-side automatic prepared statements disabled.
+
+Choose **Save case** to persist a source file and its selected transaction, attribution, scores, account relationships, transaction amounts, notes and report. **Cases** supports searching, reopening and downloading earlier reports. **Save revision** atomically updates the current account and transaction rows and appends an immutable report snapshot through the API. A conflicting version returns HTTP 409. Reopen the latest version or save a copy. Opening a case reanalyzes its original data with the installed engine. Previously saved report text stays unchanged.
+
+The API exposes GET and POST at `/api/cases`, GET and PUT at `/api/cases/{id}`, and GET at `/api/cases/{id}/reports/{revision}`. Send name, raw file text, seed, policy and notes as JSON. Include the last saved revision for PUT. All clients of this local prototype share one archive and there is no login. Keep the service on loopback and use only synthetic data.
+
 ## Demo walkthrough
 
 1. Click **Trace funds**. The nine transfers beginning at TX001 cover 26 minutes. Select X to inspect its ₹53,000 received and ₹20,000 withdrawn.
@@ -25,7 +39,7 @@ Open [MuleTrace](http://127.0.0.1:8012). FastAPI serves both the build and API. 
 
 ## Input and API
 
-**New case** accepts UTF-8 synthetic files up to 1 MB and 1,000 transfers. Reloading clears the case and notes. The API is stateless, with no bank integrations, authentication or persistent case storage. Keep the server on loopback.
+**New case** accepts UTF-8 synthetic files up to 1 MB and 1,000 transfers. Reloading clears unsaved edits. Reopen a saved investigation from Cases.
 
 - [CSV example](demo.csv) uses Transaction ID, Sender, Receiver, Amount, Timestamp. Canonical names tx_id, from_account, to_account, amount, timestamp also work. Optional device_id identifies the sender’s device. Additional columns such as channel, scenario and transaction labels are ignored.
 - [Graph example](synthetic.json) uses transfers with canonical names. Optional accounts contain account_id, opening_balance in rupees and binary label. Devices link device_id to account_id. Beneficiaries map beneficiary_id to account_id. Each transfer supplies to_account or a beneficiary_id that resolves to that destination. If accounts are declared, all account references must resolve.
@@ -65,3 +79,5 @@ Recovery operates independently of review scores. The engine tracks integer pais
 - `npm run typecheck` checks the React components, API types, replay logic and Vite config. The build also runs this check.
 - `npm test` runs Python API and engine tests plus JavaScript replay tests.
 - `npm run test:browser` builds the app and starts a temporary local server for Playwright with installed Edge. It tests the demo, control accounts, ring, mixed funds, uploads, validation, replay, report export and mobile navigation.
+
+Set `TEST_DATABASE_URL` to a dedicated test database before running both test commands to include real PostgreSQL integration and archive browser checks. Tests apply the schema and clean up their own generated records. Without this setting the database-dependent checks are skipped.

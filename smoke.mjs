@@ -8,7 +8,7 @@ const p = await browser.newPage({
   deviceScaleFactor: 0.7,
 });
 p.on("pageerror", (e) => errors.push(e.message));
-p.setDefaultTimeout(4500);
+p.setDefaultTimeout(10000);
 await p.goto(process.argv[2]);
 const shot = async (n) => {
   await p.waitForTimeout(450);
@@ -44,20 +44,60 @@ await p.getByText("Export report").click();
 const report = readFileSync(await (await file).path(), "utf8");
 assert.match(report, /69,000/);
 assert.match(report, /Shared device/);
+if (process.env.MULETRACE_TEST_NAME) {
+  const name = process.env.MULETRACE_TEST_NAME;
+  await p.locator("textarea").fill("Initial evidence");
+  await p.getByRole("button", { name: "Save case" }).click();
+  await p.getByLabel("Case name").fill(name);
+  await p.getByText("Confirm save").click();
+  await p.getByText(name + " · Revision 1", { exact: true }).waitFor();
+  await p.getByLabel("Reported transfer").selectOption("MIX");
+  await p.getByText(/Unsaved changes/).waitFor();
+  await p.getByLabel("Attribution").selectOption("other");
+  await p.locator("textarea").fill("Follow up");
+  await p.getByRole("button", { name: "Save revision" }).click();
+  await p.getByText("Confirm save").click();
+  await p.getByText(name + " · Revision 2", { exact: true }).waitFor();
+  await p.locator("nav a[href='#cases']").click();
+  await p.reload();
+  await p.getByLabel("Search cases").fill(name);
+  await p.getByRole("button", { name: "Reports", exact: true }).click();
+  await p
+    .locator(".archive-report")
+    .getByText(/Follow up/)
+    .waitFor();
+  await p.getByLabel("Report revision").selectOption("1");
+  await p
+    .locator(".archive-report")
+    .getByText(/Initial evidence/)
+    .waitFor();
+  await shot(6);
+  const snapshot = p.waitForEvent("download");
+  await p.getByText("Download snapshot").click();
+  assert.match(
+    readFileSync(await (await snapshot).path(), "utf8"),
+    /Initial evidence/,
+  );
+  await p.getByText("Open case").click();
+  await p.getByText(name + " · Revision 2", { exact: true }).waitFor();
+  assert.equal(await p.getByLabel("Reported transfer").inputValue(), "MIX");
+  assert.equal(await p.getByLabel("Attribution").inputValue(), "other");
+  await p.locator("nav a[href='#report']").click();
+  assert.equal(await p.locator("textarea").inputValue(), "Follow up");
+  console.log("PostgreSQL case, report and reload flows passed");
+}
 await p.getByText("New case").click();
-await p
-  .locator("input")
-  .setInputFiles({
-    name: "invalid.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from("bad"),
-  });
+await p.locator('input[type="file"]').setInputFiles({
+  name: "invalid.csv",
+  mimeType: "text/csv",
+  buffer: Buffer.from("bad"),
+});
 await p.locator(".failure").waitFor();
 await p.getByText("Dismiss").click();
-await p.locator("input").setInputFiles("synthetic.json");
+await p.locator('input[type="file"]').setInputFiles("synthetic.json");
 await p.getByText(/69,000/).waitFor();
 await p.getByText("New case").click();
-await p.locator("input").setInputFiles("demo.csv");
+await p.locator('input[type="file"]').setInputFiles("demo.csv");
 await p
   .getByText(/80,000/)
   .first()

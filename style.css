@@ -73,7 +73,7 @@ nav {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  gap: clamp(20px, 3vw, 60px);
+  gap: clamp(14px, 2vw, 42px);
   white-space: nowrap;
 }
 nav a {
@@ -702,5 +702,70 @@ select {
   }
   .options {
     gap: 10px;
+  }
+}
+
+dialog {
+  width: min(480px, 94vw);
+  padding: 30px;
+  border: 1px solid #5a7777;
+  border-radius: 24px;
+  background: linear-gradient(130deg, #0b1016, #223537);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #010407bb;
+  backdrop-filter: blur(5px);
+}
+dialog input.search {
+  display: block;
+  width: 100%;
+  margin: 10px 0 24px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.saved {
+  margin: 18px 0;
+}
+.saved .heading {
+  margin: 0;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.saved h2 {
+  margin: 6px 0;
+  font-size: 24px;
+}
+.archive-report {
+  margin-top: 24px;
+}
+.archive-report pre {
+  padding: 18px;
+  max-height: 52vh;
+  overflow: auto;
+  background: #070d13;
+  border-radius: 14px;
+  color: #d3e8e5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    14px/1.8 "Manrope Variable",
+    sans-serif;
+}
+.heading .gold {
+  max-width: 60%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+  .heading .gold {
+    max-width: 100%;
+  }
+  .saved .links {
+    gap: 6px;
+  }
+  .saved button {
+    padding: 10px;
   }
 }

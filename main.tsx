@@ -37,6 +37,7 @@ import {
 import sample from "./demo.csv?raw";
 
 import demo from "./synthetic.json?raw";
+import { Cases, SaveCase, type Saved, type Stored } from "./Cases";
 import { Signals } from "./Signals";
 type Choose = (id: string) => void;
 const pages: Record<string, string> = {
@@ -46,6 +47,7 @@ const pages: Record<string, string> = {
   trail: "Money Trail",
   recovery: "Recovery",
   report: "Case Report",
+  cases: "Cases",
 };
 const label = (id: string) => (id === "ATM" ? id : "Account " + id);
 function save(data: string, name: string) {
@@ -521,6 +523,8 @@ function App() {
     [error, setError] = useState(""),
     [policy, setPolicy] = useState<Policy>("disputed"),
     [id, select] = useState("X"),
+    [saved, setSaved] = useState<Saved | null>(null),
+    [dirty, setDirty] = useState(false),
     [notes, note] = useState("");
   useEffect(() => {
     load(demo, null);
@@ -536,16 +540,27 @@ function App() {
     location.hash = p;
   }
 
-  async function load(r: string, p: string | null = "dashboard", tx?: string) {
+  async function load(
+    r: string,
+    p: string | null = "dashboard",
+    tx?: string,
+    stored?: Stored,
+  ) {
     setBusy(true);
     setError("");
     try {
       const next = await analyze(r, tx);
-      if (r !== raw || next.seed !== data?.seed) note("");
+      const changingSeed = !!tx && !stored && raw === r;
+      if (!changingSeed) {
+        note(stored?.notes ?? "");
+        setSaved(stored ?? null);
+      }
+      setDirty(changingSeed);
+      const mode = stored?.policy ?? "disputed";
       setRaw(r);
       setData(next);
-      setPolicy("disputed");
-      select(next.disputed.ranking[0] || next.disputed.events[0].b);
+      setPolicy(mode);
+      select(next[mode].ranking[0] || next[mode].events[0].b);
       if (p) go(p);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analysis failed");
@@ -568,7 +583,14 @@ function App() {
     total = 0,
     left = 0,
   } = full || {};
-  const title = raw === demo ? "FZ-2 · Synthetic demo" : "Imported · Synthetic";
+  const title = saved
+    ? saved.name +
+      " · Revision " +
+      saved.revision +
+      (dirty ? " · Unsaved changes" : "")
+    : raw === demo
+      ? "FZ-2 · Synthetic demo"
+      : "Imported · Synthetic";
   const stats = {
     "Reported amount": money(total),
     "Estimated remaining": money(left),
@@ -672,7 +694,12 @@ function App() {
         <Home start={() => load(demo, "network")} />
       ) : (
         <main className="content">
-          {page === "upload" ? (
+          {page === "cases" ? (
+            <Cases
+              download={save}
+              restore={(s) => load(s.raw, "dashboard", s.seed, s)}
+            />
+          ) : page === "upload" ? (
             <UploadCase load={load} />
           ) : !data || !full ? (
             <button onClick={() => load(demo, null)}>Retry analysis</button>
@@ -707,6 +734,7 @@ function App() {
                       const p = e.target.value;
                       if (p !== "disputed" && p !== "other") return;
                       setPolicy(p);
+                      setDirty(true);
                       select(data[p].ranking[0] || data[p].events[0].b);
                     }}
                   >
@@ -720,6 +748,14 @@ function App() {
                     {data.scores.filter((a) => a.score >= 30).length} for review
                   </button>
                 )}
+                <SaveCase
+                  draft={{ raw, seed: data.seed, notes, policy }}
+                  current={saved}
+                  onSave={(s) => {
+                    setSaved(s);
+                    setDirty(false);
+                  }}
+                />
               </div>
               {page === "signals" ? (
                 <Signals
@@ -815,7 +851,11 @@ function App() {
                           <textarea
                             placeholder="Add observations…"
                             value={notes}
-                            onChange={(e) => note(e.target.value)}
+                            maxLength={20000}
+                            onChange={(e) => {
+                              note(e.target.value);
+                              setDirty(true);
+                            }}
                           />
                           <button className="primary" onClick={report}>
                             <Download size={16} />

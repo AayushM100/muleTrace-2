@@ -5,9 +5,20 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+import psycopg
+from fastapi.responses import JSONResponse
+from storage import router
 from engine import analyze
 
 app = FastAPI(title="MuleTrace India · Synthetic investigations")
+
+
+app.include_router(router)
+
+
+@app.exception_handler(psycopg.Error)
+async def storage_failure(request, exc):
+    return JSONResponse(status_code=503, content={"detail": "Case storage unavailable. Check the database connection and migration."})
 
 
 @app.get("/api/health")

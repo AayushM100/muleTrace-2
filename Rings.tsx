@@ -157,7 +157,6 @@ export function Rings({
                   </button>
                 ))}
               </div>
-              {focus && preview(focus.seed, graph)}
             </section>
             {focus && (
               <section className="panel ringDetail">
@@ -204,6 +203,7 @@ export function Rings({
               </section>
             )}
           </div>
+          {focus && preview(focus.seed, graph)}
         </>
       )}
     </>

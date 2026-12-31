@@ -150,14 +150,13 @@
 
 .ringPreview {
   margin-top: 24px;
-  border-top: 1px solid #ffffff20;
 }
 .ringPreview .graph {
   min-height: 0;
-  padding-top: 42px;
+  padding-top: 52px;
 }
 .ringPreview .scroll {
-  max-height: 440px;
+  max-height: 72vh;
 }
 .ringPreview .gold {
   overflow-wrap: anywhere;

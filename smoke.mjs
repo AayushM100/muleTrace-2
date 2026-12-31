@@ -32,6 +32,48 @@ async function logout(page) {
   await page.getByText("Sign out", { exact: true }).click();
   await page.locator("header .signin").waitFor();
 }
+async function dragAccount() {
+  const node = p.locator(".node").nth(1);
+  const target = node.locator("rect").first();
+  await target.scrollIntoViewIfNeeded();
+  const origin = await node.getAttribute("transform");
+  const edge = p.locator(".scroll svg path").first();
+  const path = await edge.getAttribute("d");
+  const box = await target.boundingBox();
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x + 38, y - 27, { steps: 8 });
+  await p.mouse.up();
+  assert.notEqual(await node.getAttribute("transform"), origin);
+  assert.notEqual(await edge.getAttribute("d"), path);
+  await target.click();
+  assert.equal(await node.getAttribute("aria-pressed"), "true");
+  assert.equal(
+    await node.evaluate((el) => getComputedStyle(el).outlineStyle),
+    "none",
+  );
+  await p.getByTitle("Reset account positions").click();
+  assert.equal(await node.getAttribute("transform"), origin);
+  await p.getByTitle("Zoom in", { exact: true }).click();
+  await target.scrollIntoViewIfNeeded();
+  const start = await target.boundingBox();
+  await p.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(1, 1, { steps: 8 });
+  await p.mouse.up();
+  const moved = await node.boundingBox(),
+    region = await p.locator(".graph .scroll").boundingBox();
+  assert.ok(
+    moved.x >= region.x &&
+      moved.y >= region.y &&
+      moved.x + moved.width <= region.x + region.width + 1 &&
+      moved.y + moved.height <= region.y + region.height + 1,
+  );
+  await p.getByTitle("Reset account positions").click();
+  await p.getByTitle("Reset zoom", { exact: true }).click();
+}
 await shot(1);
 assert.equal(
   (await p.request.get(process.argv[2] + "/api/cases")).status(),
@@ -42,6 +84,10 @@ if (process.env.MULETRACE_TEST_NAME) await login(p, 1);
 await p.locator(".launch").click();
 await p.getByText("Account X", { exact: true }).waitFor();
 await shot(2);
+await dragAccount();
+await p.getByLabel("Reported transfer").click();
+await shot("picker");
+await p.keyboard.press("Escape");
 await p.locator("nav a[href='#signals']").click();
 await p.getByText(/14 detected/).waitFor();
 await p.getByLabel("Find account").fill("SHOP");
@@ -53,6 +99,7 @@ await p.getByLabel("Reported transfer").selectOption("R01");
 await p.locator("nav a[href='#network']").click();
 await p.getByText("Account HUB", { exact: true }).waitFor();
 await shot(5);
+await dragAccount();
 await p.getByLabel("Reported transfer").selectOption("MIX");
 await p.getByText("Account MIXED", { exact: true }).waitFor();
 assert.equal(await p.locator(".amount h2").textContent(), "₹2,000");
@@ -189,6 +236,7 @@ await p
   .first()
   .waitFor();
 await p.getByText("Money Trail", { exact: true }).click();
+await dragAccount();
 await p.getByTitle("Play", { exact: true }).click();
 await p.getByText("2 / 9").waitFor();
 await p.locator(".brand").click();
@@ -213,6 +261,7 @@ assert.equal(await p.locator(".ringRow").count(), 1);
 await p.getByLabel("Scan source").selectOption("population");
 await p.locator(".ringRow").last().click();
 await p.locator(".ringPreview svg[viewBox]").last().waitFor();
+await dragAccount();
 await shot("rings");
 const trace = p.locator(".ringDetail button.primary");
 const tx = (await trace.innerText()).trim().split(" ")[1];

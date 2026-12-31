@@ -1,5 +1,5 @@
 import { SignIn, Profile, useInvestigator } from "./Auth";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Fingerprint,
@@ -11,6 +11,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Move,
   Download,
   Upload,
   Menu,
@@ -106,6 +107,17 @@ function Graph({
   choose: Choose;
 }) {
   const [zoom, set] = useState(1);
+  type Point = { x: number; y: number };
+  const [moved, place] = useState(new Map<string, Point>());
+  const viewport = useRef<HTMLDivElement>(null);
+  const drag = useRef<{
+    pointer: number;
+    id: string;
+    start: Point;
+    offset: Point;
+    active: boolean;
+  } | null>(null);
+  const suppressClick = useRef(false);
   const levels: Account[][] = [],
     pos = new Map<string, { x: number; y: number; layer: number }>();
   for (const a of full.accounts.values()) {
@@ -116,16 +128,22 @@ function Graph({
     pos.set(a.id, { layer, x: 0, y: 0 });
   }
   const compact = levels.some((l) => l.length >= 3);
-  const w = Math.max(900, levels.length * (compact ? 194 : 154));
+  const w = Math.max(900, 176 + (levels.length - 1) * (compact ? 208 : 186));
   const h = compact
-    ? Math.max(570, ...levels.map((l) => l.length * 58 + 150))
-    : 530;
+    ? Math.max(620, ...levels.map((l) => l.length * 86 + 172))
+    : levels.some((l) => l.length > 1)
+      ? 610
+      : 450;
   levels.forEach((l, i) =>
     l.forEach((a, j) => {
-      const x = 70 + (i * (w - 140)) / Math.max(1, levels.length - 1);
+      const x = 88 + (i * (w - 176)) / Math.max(1, levels.length - 1);
       const y = compact
-        ? 108 + ((h - 132) * (j + 0.5)) / l.length
-        : (h * (j + 1)) / (l.length + 1);
+        ? 96 + ((h - 172) * (j + 0.5)) / l.length
+        : l.length === 1
+          ? h / 2
+          : j === 0
+            ? 155
+            : h - 155;
       Object.assign(pos.get(a.id)!, { x, y });
     }),
   );
@@ -134,8 +152,90 @@ function Graph({
     const sender = pos.get(full.events.find((e) => e.b === "ATM")!.a)!;
     if (levels[exit.layer].length >= 3) {
       exit.x = sender.x;
-      exit.y = h - 32;
+      exit.y = h - 40;
     }
+  }
+  // Keep the label on its original side when the pointer crosses the midline.
+  const above = new Set(
+    [...pos].filter(([, p]) => p.y < h / 2).map(([id]) => id),
+  );
+  for (const [id, p] of moved) if (pos.has(id)) Object.assign(pos.get(id)!, p);
+  useLayoutEffect(() => {
+    const el = viewport.current,
+      point = pos.get(selected);
+    if (!el || !point || drag.current || zoom !== 1) return;
+    const x = (point.x / w) * el.scrollWidth,
+      y = (point.y / h) * el.scrollHeight;
+    if (x < el.scrollLeft + 64 || x > el.scrollLeft + el.clientWidth - 64)
+      el.scrollLeft = x - el.clientWidth / 2;
+    if (y < el.scrollTop + 42 || y > el.scrollTop + el.clientHeight - 42)
+      el.scrollTop = y - el.clientHeight / 2;
+  }, [selected, zoom]);
+  function pointer(e: React.PointerEvent<SVGGElement>) {
+    const matrix = e.currentTarget.ownerSVGElement!.getScreenCTM()!.inverse();
+    return new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix);
+  }
+  function begin(e: React.PointerEvent<SVGGElement>, id: string) {
+    if (!e.isPrimary || e.button !== 0 || drag.current) return;
+    const p = pointer(e),
+      node = pos.get(id)!;
+    suppressClick.current = false;
+    drag.current = {
+      id,
+      pointer: e.pointerId,
+      start: { x: e.clientX, y: e.clientY },
+      offset: { x: p.x - node.x, y: p.y - node.y },
+      active: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e: React.PointerEvent<SVGGElement>) {
+    const d = drag.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    if (
+      !d.active &&
+      Math.hypot(e.clientX - d.start.x, e.clientY - d.start.y) < 4
+    )
+      return;
+    d.active = true;
+    suppressClick.current = true;
+    const p = pointer(e),
+      box = e.currentTarget.getBBox();
+    // Constrain both the marker and its caption to the visible, zoomed viewport.
+    const el = viewport.current!,
+      svg = e.currentTarget.ownerSVGElement!;
+    const scale = svg.getScreenCTM()!.a;
+    function clamp(
+      value: number,
+      start: number,
+      extent: number,
+      offset: number,
+      size: number,
+    ) {
+      const low = start / scale - offset + 8,
+        high = (start + extent) / scale - offset - size - 8;
+      return high < low
+        ? (low + high) / 2
+        : Math.max(low, Math.min(high, value));
+    }
+    const x = clamp(
+      p.x - d.offset.x,
+      el.scrollLeft,
+      Math.min(svg.clientWidth, el.clientWidth),
+      box.x,
+      box.width,
+    );
+    const y = clamp(
+      p.y - d.offset.y,
+      el.scrollTop,
+      Math.min(svg.clientHeight, el.clientHeight),
+      box.y,
+      box.height,
+    );
+    place((prev) => new Map(prev).set(d.id, { x, y }));
+  }
+  function finish(e: React.PointerEvent<SVGGElement>) {
+    if (drag.current?.pointer === e.pointerId) drag.current = null;
   }
   return (
     <div className="graph">
@@ -151,21 +251,25 @@ function Graph({
             <Icon size={17} />
           </button>
         ))}
+        <button
+          title="Reset account positions"
+          aria-label="Reset account positions"
+          onClick={() => place(new Map())}
+        >
+          <Move size={17} />
+        </button>
       </div>
       <div
         className="scroll"
-        ref={(el) => {
-          if (el && el.clientWidth < 700 && zoom === 1) {
-            const point = pos.get(selected);
-            if (point)
-              el.scrollLeft =
-                (point.x / w) * el.scrollWidth - el.clientWidth / 2;
-          }
-        }}
+        ref={viewport}
+        style={!compact && zoom <= 1 ? { maxHeight: "none" } : undefined}
       >
         <svg
           width={zoom * 100 + "%"}
-          style={{ minWidth: w * 0.79 * zoom, minHeight: h * 0.72 * zoom }}
+          style={{
+            minWidth: w * (compact ? 0.78 : 0.74) * zoom,
+            display: "block",
+          }}
           viewBox={`0 0 ${w} ${h}`}
         >
           <defs>
@@ -189,12 +293,20 @@ function Graph({
               end = pos.get(b)!,
               mid = (x + end.x) / 2;
             const back = x > end.x;
-            const path =
-              compact && back
-                ? `M${x} ${y} V83 H${end.x} V${end.y}`
-                : back
-                  ? `M${x} ${y} Q${mid} 0 ${end.x} ${end.y}`
-                  : `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
+            const lane = compact ? 80 : 29;
+            // Shift lower-branch labels away from the central account caption.
+            const offset =
+              compact || back
+                ? 0
+                : y === h / 2 && end.y > y
+                  ? 13
+                  : end.y === h / 2 && y > end.y
+                    ? -13
+                    : 0;
+            const bend = Math.min(24, Math.abs(x - end.x) / 2);
+            const path = back
+              ? `M${x} ${y} V${lane + bend} Q${x} ${lane} ${x - bend} ${lane} H${end.x + bend} Q${end.x} ${lane} ${end.x} ${lane + bend} V${end.y}`
+              : `M${x} ${y} C${mid} ${y},${mid} ${end.y},${end.x} ${end.y}`;
             return (
               <g key={id} opacity={i < state.events.length ? 1 : 0.15}>
                 <path
@@ -211,8 +323,8 @@ function Graph({
                   />
                 </circle>
                 <text
-                  x={x === end.x ? mid + 38 : mid}
-                  y={compact && back ? 73 : (y + end.y) / (back ? 4 : 2) - 8}
+                  x={mid + (x === end.x ? 38 : offset)}
+                  y={back ? lane - 8 : (y + end.y) / 2 - 8}
                 >
                   {money(v)}
                 </text>
@@ -226,14 +338,26 @@ function Graph({
               <g
                 key={id}
                 className="node"
+                aria-pressed={on}
+                onPointerDown={(e) => begin(e, id)}
+                onPointerMove={move}
+                onPointerUp={finish}
+                onPointerCancel={finish}
+                onLostPointerCapture={finish}
                 transform={`translate(${x} ${y})`}
                 tabIndex={0}
                 role="button"
                 aria-label={label(id)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") choose(id);
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    choose(id);
+                  }
                 }}
-                onClick={() => choose(id)}
+                onClick={(e) => {
+                  if (!suppressClick.current || e.detail === 0) choose(id);
+                  suppressClick.current = false;
+                }}
                 opacity={state.accounts.has(id) ? 1 : 0.4}
               >
                 {compact ? (
@@ -269,12 +393,18 @@ function Graph({
                       r={i ? 25 : 34}
                       fill={`url(#orb${i ? (on ? 2 : 1) : 0})`}
                     />
-                    <text className="letter" y="6">
-                      {id.slice(0, 4)}
+                    <text
+                      className="letter"
+                      y={id.length >= 5 ? 4 : 6}
+                      style={id.length >= 5 ? { fontSize: 13 } : undefined}
+                    >
+                      {id.slice(0, 5)}
                     </text>
                     <g
                       transform={
-                        "translate(0 " + (y < h / 2 ? -86 : i ? 78 : 92) + ")"
+                        "translate(0 " +
+                        (above.has(id) ? -86 : i ? 78 : 92) +
+                        ")"
                       }
                     >
                       <rect
@@ -505,7 +635,7 @@ function RingPreview({ raw, seed }: { raw: string; seed: string }) {
   const frame = replay(result),
     account = frame.accounts.get(id);
   return (
-    <div className="ringPreview">
+    <div className="ringPreview panel">
       <h3>Traced flow · {seed}</h3>
       <Graph full={frame} state={frame} selected={id} choose={select} />
       {account && (

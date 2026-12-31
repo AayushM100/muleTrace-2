@@ -1,7 +1,68 @@
-export const money = (n) =>
+export type Policy = "disputed" | "other";
+export interface Score {
+  id: string;
+  cluster: number;
+  band: "Low" | "Review" | "Elevated" | "High";
+  score: number;
+  reasons: string[];
+}
+interface Link {
+  id: string;
+  a: string;
+  b: string;
+  t: string;
+}
+export interface TracedTransfer extends Link {
+  v: number;
+  original: number;
+}
+interface Scenario {
+  events: TracedTransfer[];
+  total: number;
+  cash: number;
+  left: number;
+  ranking: string[];
+  balances: Record<string, number>;
+}
+export interface Analysis extends Record<Policy, Scenario> {
+  seed: string;
+  scores: Score[];
+  transfers: (Link & { amount: number })[];
+  devices: Record<string, string[]>;
+  beneficiaries: Record<string, string>;
+  evaluation: {
+    tp: number;
+    fp: number;
+    tn: number;
+    fn: number;
+    precision: number | null;
+    recall: number | null;
+  } | null;
+}
+export interface Account {
+  id: string;
+  reasons: string[];
+  score?: number;
+  band?: Score["band"];
+  role: string;
+  incoming: number;
+  out: number;
+  left: number;
+  sources: Set<string>;
+  targets: Set<string>;
+  events: TracedTransfer[];
+}
+export interface Frame extends Scenario {
+  accounts: Map<string, Account>;
+  ranked: Account[];
+}
+export const money = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-export async function analyze(raw, transaction) {
+export async function analyze(
+  raw: string,
+  transaction?: string,
+): Promise<Analysis> {
   const query = transaction ? "?" + new URLSearchParams({ transaction }) : "";
   const response = await fetch("/api/analyze" + query, {
     method: "POST",
@@ -20,17 +81,22 @@ export async function analyze(raw, transaction) {
 }
 
 // Replay only the server-attributed portion of each transfer, in paise.
-export function replay(result, policy = "disputed", steps) {
+export function replay(
+  result: Analysis,
+  policy: Policy = "disputed",
+  steps?: number,
+): Frame {
   const scenario = result[policy];
   const events = scenario.events.slice(0, steps);
-  const accounts = new Map();
+  const accounts = new Map<string, Account>();
   const evidence = new Map(result.scores.map((a) => [a.id, a]));
-  function get(id) {
+  function get(id: string) {
     if (!accounts.has(id))
       accounts.set(id, {
         id,
         reasons: [],
         ...evidence.get(id),
+        role: "Receiver",
         incoming: 0,
         out: 0,
         left: 0,
@@ -38,7 +104,7 @@ export function replay(result, policy = "disputed", steps) {
         targets: new Set(),
         events: [],
       });
-    return accounts.get(id);
+    return accounts.get(id)!;
   }
   events.forEach((e, i) => {
     const a = get(e.a),
@@ -74,6 +140,8 @@ export function replay(result, policy = "disputed", steps) {
     ...scenario,
     events,
     accounts,
-    ranked: scenario.ranking.map((id) => accounts.get(id)).filter(Boolean),
+    ranked: scenario.ranking
+      .map((id) => accounts.get(id))
+      .filter((a) => a !== undefined),
   };
 }

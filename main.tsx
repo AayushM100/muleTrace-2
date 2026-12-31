@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Fingerprint,
@@ -24,12 +24,22 @@ import "@fontsource/instrument-serif";
 import "@fontsource/instrument-serif/400-italic.css";
 import "./style.css";
 import Globe from "./Globe";
-import { analyze, replay, money } from "./case.mjs";
+import {
+  analyze,
+  replay,
+  money,
+  type Account,
+  type Frame,
+  type Policy,
+  type Analysis,
+  type TracedTransfer,
+} from "./case";
 import sample from "./demo.csv?raw";
 
 import demo from "./synthetic.json?raw";
-import { Signals } from "./Signals.jsx";
-const pages = {
+import { Signals } from "./Signals";
+type Choose = (id: string) => void;
+const pages: Record<string, string> = {
   dashboard: "Dashboard",
   network: "Network",
   signals: "Signals",
@@ -37,8 +47,8 @@ const pages = {
   recovery: "Recovery",
   report: "Case Report",
 };
-const label = (id) => (id === "ATM" ? id : "Account " + id);
-function save(data, name) {
+const label = (id: string) => (id === "ATM" ? id : "Account " + id);
+function save(data: string, name: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([data], { type: "text/plain;charset=utf-8" }),
@@ -47,7 +57,7 @@ function save(data, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function Home({ start }) {
+function Home({ start }: { start: () => void }) {
   return (
     <main className="home">
       <Globe />
@@ -75,16 +85,26 @@ function Home({ start }) {
     </main>
   );
 }
-function Graph({ full, state, selected, choose }) {
+function Graph({
+  full,
+  state,
+  selected,
+  choose,
+}: {
+  full: Frame;
+  state: Frame;
+  selected: string;
+  choose: Choose;
+}) {
   const [zoom, set] = useState(1);
-  const levels = [],
-    pos = new Map();
+  const levels: Account[][] = [],
+    pos = new Map<string, { x: number; y: number; layer: number }>();
   for (const a of full.accounts.values()) {
     const layer =
       Math.max(-1, ...Array.from(a.sources, (id) => pos.get(id)?.layer ?? -1)) +
       1;
     (levels[layer] ??= []).push(a);
-    pos.set(a.id, { layer });
+    pos.set(a.id, { layer, x: 0, y: 0 });
   }
   const compact = levels.some((l) => l.length >= 3);
   const w = Math.max(900, levels.length * (compact ? 194 : 154));
@@ -97,12 +117,12 @@ function Graph({ full, state, selected, choose }) {
       const y = compact
         ? 108 + ((h - 132) * (j + 0.5)) / l.length
         : (h * (j + 1)) / (l.length + 1);
-      Object.assign(pos.get(a.id), { x, y });
+      Object.assign(pos.get(a.id)!, { x, y });
     }),
   );
   if (compact && pos.has("ATM")) {
-    const exit = pos.get("ATM");
-    const sender = pos.get(full.events.find((e) => e.b === "ATM").a);
+    const exit = pos.get("ATM")!;
+    const sender = pos.get(full.events.find((e) => e.b === "ATM")!.a)!;
     if (levels[exit.layer].length >= 3) {
       exit.x = sender.x;
       exit.y = h - 32;
@@ -111,11 +131,13 @@ function Graph({ full, state, selected, choose }) {
   return (
     <div className="graph">
       <div className="controls">
-        {[
-          ["Zoom out", Minus, Math.max(0.5, zoom - 0.2)],
-          ["Reset zoom", RotateCcw, 1],
-          ["Zoom in", Plus, Math.min(3, zoom + 0.2)],
-        ].map(([title, Icon, z]) => (
+        {(
+          [
+            ["Zoom out", Minus, Math.max(0.5, zoom - 0.2)],
+            ["Reset zoom", RotateCcw, 1],
+            ["Zoom in", Plus, Math.min(3, zoom + 0.2)],
+          ] as const
+        ).map(([title, Icon, z]) => (
           <button key={title} title={title} onClick={() => set(z)}>
             <Icon size={17} />
           </button>
@@ -154,8 +176,8 @@ function Graph({ full, state, selected, choose }) {
             </linearGradient>
           </defs>
           {full.events.map(({ a, b, id, v }, i) => {
-            const { x, y } = pos.get(a),
-              end = pos.get(b),
+            const { x, y } = pos.get(a)!,
+              end = pos.get(b)!,
               mid = (x + end.x) / 2;
             const back = x > end.x;
             const path =
@@ -189,14 +211,14 @@ function Graph({ full, state, selected, choose }) {
             );
           })}
           {[...full.accounts.values()].map(({ id, role }, i) => {
-            const { x, y } = pos.get(id),
+            const { x, y } = pos.get(id)!,
               on = id === selected;
             return (
               <g
                 key={id}
                 className="node"
                 transform={`translate(${x} ${y})`}
-                tabIndex="0"
+                tabIndex={0}
                 role="button"
                 aria-label={label(id)}
                 onKeyDown={(e) => {
@@ -221,7 +243,7 @@ function Graph({ full, state, selected, choose }) {
                     </text>
                     <text className="role" y="15">
                       {state.accounts.has(id)
-                        ? money(state.accounts.get(id).left)
+                        ? money(state.accounts.get(id)!.left)
                         : "—"}
                     </text>
                   </>
@@ -258,7 +280,7 @@ function Graph({ full, state, selected, choose }) {
                       />
                       <text className="balance" y="0">
                         {state.accounts.has(id)
-                          ? money(state.accounts.get(id).left)
+                          ? money(state.accounts.get(id)!.left)
                           : "—"}
                       </text>
                       <text className="role" y="20">
@@ -275,7 +297,15 @@ function Graph({ full, state, selected, choose }) {
     </div>
   );
 }
-function Ledger({ events, open, current }) {
+function Ledger({
+  events,
+  open,
+  current,
+}: {
+  events: TracedTransfer[];
+  open: Choose;
+  current?: string;
+}) {
   return (
     <div className="ledger">
       {events.map((e) => (
@@ -293,7 +323,7 @@ function Ledger({ events, open, current }) {
     </div>
   );
 }
-function History({ a }) {
+function History({ a }: { a: Account }) {
   let sum = 0;
   const series = a.events.map(
     (e) => (sum = Math.max(0, sum + (e.b === a.id ? e.v : -e.v))),
@@ -327,7 +357,7 @@ function History({ a }) {
     </svg>
   );
 }
-function Detail({ account: a, choose }) {
+function Detail({ account: a, choose }: { account?: Account; choose: Choose }) {
   if (!a)
     return <aside>Select a connected account or advance the replay.</aside>;
   return (
@@ -375,13 +405,21 @@ function Detail({ account: a, choose }) {
     </aside>
   );
 }
-function Explorer({ full, initial, trail }) {
+function Explorer({
+  full,
+  initial,
+  trail,
+}: {
+  full: Frame & { frame: (n: number) => Frame };
+  initial: string;
+  trail: boolean;
+}) {
   const [n, setN] = useState(trail ? 1 : full.events.length),
     [playing, play] = useState(false),
     [selected, choose] = useState(trail ? full.events[0].b : initial);
   const state = full.frame(n),
-    last = state.events.at(-1);
-  function seek(next) {
+    last = state.events.at(-1)!;
+  function seek(next: number) {
     setN(next);
     choose(full.events[next - 1].b);
   }
@@ -434,7 +472,7 @@ function Explorer({ full, initial, trail }) {
     </div>
   );
 }
-function UploadCase({ load }) {
+function UploadCase({ load }: { load: (text: string) => void }) {
   const [error, set] = useState("");
   return (
     <section className="panel upload">
@@ -453,14 +491,14 @@ function UploadCase({ load }) {
           type="file"
           accept=".csv,.json"
           onChange={async (e) => {
-            const file = e.target.files[0];
+            const file = e.target.files?.[0];
             if (!file) return;
             e.target.value = "";
             try {
               if (file.size > 1000000) throw Error("Choose a CSV under 1 MB.");
               load(await file.text());
             } catch (err) {
-              set(err.message);
+              set(err instanceof Error ? err.message : "Unable to read file");
             }
           }}
         />
@@ -478,10 +516,10 @@ function App() {
   const [page, setPage] = useState(location.hash.slice(1)),
     [menu, toggle] = useState(false),
     [raw, setRaw] = useState(demo),
-    [data, setData] = useState(null),
+    [data, setData] = useState<Analysis | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [policy, setPolicy] = useState("disputed"),
+    [policy, setPolicy] = useState<Policy>("disputed"),
     [id, select] = useState("X"),
     [notes, note] = useState("");
   useEffect(() => {
@@ -493,12 +531,12 @@ function App() {
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
-  function go(p) {
+  function go(p: string) {
     toggle(false);
     location.hash = p;
   }
 
-  async function load(r, p = "dashboard", tx) {
+  async function load(r: string, p: string | null = "dashboard", tx?: string) {
     setBusy(true);
     setError("");
     try {
@@ -510,21 +548,22 @@ function App() {
       select(next.disputed.ranking[0] || next.disputed.events[0].b);
       if (p) go(p);
     } catch (e) {
-      setError(e.message);
+      setError(e instanceof Error ? e.message : "Analysis failed");
     } finally {
       setBusy(false);
     }
   }
-  function open(id) {
+  function open(id: string) {
     select(id);
     go("network");
   }
   const home = !pages[page] && page !== "upload";
-  const full = data ? replay(data, policy) : null;
-  if (full) full.frame = (n) => replay(data, policy, n);
+  const full = data
+    ? { ...replay(data, policy), frame: (n: number) => replay(data, policy, n) }
+    : null;
   const {
     events = [],
-    accounts = new Map(),
+    accounts = new Map<string, Account>(),
     ranked = [],
     total = 0,
     left = 0,
@@ -549,6 +588,7 @@ function App() {
     data?.seed +
     ". Balances and recoverability are unverified. Scores use the full synthetic graph.";
   function report() {
+    if (!data) return;
     save(
       [
         title,
@@ -634,7 +674,7 @@ function App() {
         <main className="content">
           {page === "upload" ? (
             <UploadCase load={load} />
-          ) : !data ? (
+          ) : !data || !full ? (
             <button onClick={() => load(demo, null)}>Retry analysis</button>
           ) : (
             <>
@@ -665,6 +705,7 @@ function App() {
                     value={policy}
                     onChange={(e) => {
                       const p = e.target.value;
+                      if (p !== "disputed" && p !== "other") return;
                       setPolicy(p);
                       select(data[p].ranking[0] || data[p].events[0].b);
                     }}
@@ -799,4 +840,4 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")!).render(<App />);

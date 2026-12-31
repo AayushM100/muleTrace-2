@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { replay } from "./case.mjs";
+import { replay } from "./case.ts";
 const result = {
   scores: [{ id: "A", score: 35, band: "Review" }],
   disputed: {

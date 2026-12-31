@@ -1,8 +1,18 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Activity, ArrowRight } from "lucide-react";
-import { money } from "./case.mjs";
+import { money, type Frame, type Analysis } from "./case";
 
-export function Signals({ data, full, open, investigate }) {
+export function Signals({
+  data,
+  full,
+  open,
+  investigate,
+}: {
+  data: Analysis;
+  full: Frame;
+  open: (id: string) => void;
+  investigate: (id: string) => void;
+}) {
   const [query, search] = useState("");
   const filtered = data.scores.filter((a) =>
     a.id.toLowerCase().includes(query.toLowerCase()),
@@ -10,7 +20,8 @@ export function Signals({ data, full, open, investigate }) {
   const [id, select] = useState(data.scores[0]?.id);
   const focus = filtered.find((a) => a.id === id) || filtered[0];
   const metrics = data.evaluation;
-  const percent = (n) => (n == null ? "—" : (n * 100).toFixed(1) + "%");
+  const percent = (n: number | null) =>
+    n == null ? "—" : (n * 100).toFixed(1) + "%";
   return (
     <>
       <div className="stats">

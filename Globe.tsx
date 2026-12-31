@@ -1,16 +1,39 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { Topology, GeometryCollection } from "topojson-specification";
 import atlas from "world-atlas/land-110m.json";
 import { feature } from "topojson-client";
 
 const tau = Math.PI * 2,
   rad = tau / 360;
+function landTopology(
+  data: typeof atlas,
+): Topology<{ land: GeometryCollection }> {
+  if (
+    data.type !== "Topology" ||
+    data.objects.land.type !== "GeometryCollection" ||
+    data.transform.scale.length !== 2 ||
+    data.transform.translate.length !== 2
+  )
+    throw Error("Invalid world atlas");
+  return {
+    type: "Topology",
+    arcs: data.arcs,
+    objects: { land: data.objects.land as GeometryCollection },
+    transform: {
+      scale: [data.transform.scale[0], data.transform.scale[1]],
+      translate: [data.transform.translate[0], data.transform.translate[1]],
+    },
+  };
+}
 function surface() {
   const map = document.createElement("canvas");
   map.width = 1440;
   map.height = 720;
-  const c = map.getContext("2d");
-  for (const poly of feature(atlas, atlas.objects.land).features[0].geometry
-    .coordinates) {
+  const c = map.getContext("2d")!;
+  const world = landTopology(atlas);
+  const land = feature(world, world.objects.land).features[0].geometry;
+  if (land.type !== "MultiPolygon") throw Error("Unexpected land geometry");
+  for (const poly of land.coordinates) {
     c.beginPath();
     for (const ring of poly) {
       ring.forEach(([x, y], i) =>
@@ -43,22 +66,22 @@ function surface() {
   return points;
 }
 export default function Globe() {
-  const ref = useRef();
+  const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = ref.current,
-      c = canvas.getContext("2d"),
+    const canvas = ref.current!,
+      c = canvas.getContext("2d")!,
       points = surface();
     const stars = Array.from({ length: 460 }, () => [
       Math.random(),
       Math.random(),
       Math.random() ** 5,
     ]);
-    let frame,
+    let frame = 0,
       last = -100,
-      w,
-      h,
-      r,
-      cy;
+      w = 0,
+      h = 0,
+      r = 0,
+      cy = 0;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     function resize() {
       w = canvas.clientWidth;
@@ -71,14 +94,14 @@ export default function Globe() {
       cy = h * 0.636 + r;
       draw(0);
     }
-    function glow(x, y, size, color) {
+    function glow(x: number, y: number, size: number, color: string) {
       const g = c.createRadialGradient(x, y, 0, x, y, size);
       g.addColorStop(0, color);
       g.addColorStop(1, "transparent");
       c.fillStyle = g;
       c.fillRect(x - size, y - size, size * 2, size * 2);
     }
-    function draw(t) {
+    function draw(t: number) {
       c.clearRect(0, 0, w, h);
       c.save();
       c.translate(w / 2, cy);
@@ -111,7 +134,7 @@ export default function Globe() {
         [0.92, "#10554d"],
         [0.991, "#277579"],
         [1, "#87edff"],
-      ])
+      ] as const)
         g.addColorStop(p, color);
       c.globalCompositeOperation = "source-over";
       c.fillStyle = g;
@@ -185,7 +208,7 @@ export default function Globe() {
       }
       c.restore();
     }
-    function tick(t) {
+    function tick(t: number) {
       if (t - last > 44) {
         draw(t);
         last = t;

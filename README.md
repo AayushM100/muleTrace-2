@@ -1,6 +1,6 @@
 # MuleTrace India
 
-FZ-2 investigation prototype built with React, FastAPI and NetworkX. It runs locally on synthetic data. The repository includes a deterministic generator and its labeled graph. No real UPI records or external benchmark datasets are included.
+FZ-2 investigation prototype built with React and strict TypeScript, FastAPI and NetworkX. It runs locally on synthetic data. The repository includes a deterministic generator and its labeled graph. No real UPI records or external benchmark datasets are included.
 
 ## Run the integrated app
 
@@ -62,5 +62,6 @@ Recovery operates independently of review scores. The engine tracks integer pais
 
 ## Verification
 
+- `npm run typecheck` checks the React components, API types, replay logic and Vite config. The build also runs this check.
 - `npm test` runs Python API and engine tests plus JavaScript replay tests.
 - `npm run test:browser` builds the app and starts a temporary local server for Playwright with installed Edge. It tests the demo, control accounts, ring, mixed funds, uploads, validation, replay, report export and mobile navigation.
